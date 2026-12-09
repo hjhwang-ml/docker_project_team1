@@ -14,7 +14,7 @@ x-be: &be
   # env_file(.env 전체)을 쓰지 않고 필요한 값만 넘긴다(최소 권한).
   # .env를 통째로 넣으면 be-search에도 Mongo root 비밀번호, be-content에도 JWT 키가 들어간다.
   networks: [frontend, backend]      # API는 Nginx(frontend망)에서 받고 DB(backend망)로 나간다
-  restart: unless-stopped
+  restart: always                    # 재부팅·데몬 재시작 후에도 항상 다시 뜨게 (테스트 서버 공통 규칙)
   logging: *logging
   # depends_on은 일부러 두지 않는다: 앱이 DB 연결을 '처음 쓸 때' 맺고 실패하면 다음 요청에 재시도한다.
   # 스웜은 depends_on을 무시하므로, 컴포즈에서도 없이 떠야 스웜으로 옮겨도 똑같이 동작한다.
@@ -29,7 +29,7 @@ services:
     networks: [frontend]             # DB망에는 붙지 않는다 → 프론트가 뚫려도 DB에 직접 닿지 못함
     deploy:
       resources: { limits: { memory: 64m } }
-    restart: unless-stopped
+    restart: always
     logging: *logging
 
   be-content:
@@ -81,5 +81,6 @@ services:
     command: ["sh", "-c", "exec valkey-server /usr/local/etc/valkey/valkey.conf --requirepass \"$$VALKEY_PASSWORD\""]
     environment:
       VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+    restart: always
     deploy:
       resources: { limits: { memory: 384m } }   # maxmemory 256mb + 오버헤드 여유
