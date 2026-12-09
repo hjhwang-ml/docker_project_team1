@@ -51,9 +51,9 @@ cp compose.app.yml compose.app.yml.bak.$(date +%m%d%H%M)
 cp ~/docker_project_team1/dev/compose.app.yml .
 ```
 
-### 2. compose.yml 정리 (profiles 삭제, 네트워크를 external 로)
+### 2. compose.yml 정리 (네트워크를 external 로)
+⚠️ `profiles:` 줄은 **그 서비스의 이미지가 Harbor에 올라간 뒤에** 지웁니다. 이미지가 없는 서비스(2026-12-09 기준 collector·refiner·kafka-connect)의 profiles 를 먼저 지우면 `up -d`가 이미지를 못 받아 실패하고 서비스가 내려간 채로 남습니다. 스웜 배포 전까지만 지우면 됩니다.
 ```bash
-sed -i '/^\s*profiles:/d' compose.yml
 awk '/^[A-Za-z]/{skip=($1=="networks:")} !skip' compose.yml > compose.yml.new
 cat >> compose.yml.new <<'EOF'
 
@@ -67,13 +67,18 @@ grep -n -A4 '^networks:' compose.yml
 ```
 ✅ 맨 아래 `networks:` 블록이 하나만 있고 세 줄 모두 `external: true`
 
-collector·refiner 를 `compose.jobs.yml`로 뺄지는 데이터 담당과 정한 뒤 합니다. 빼기 전까지는 아래 3번 `up -d`에서 같이 뜰 수 있습니다.
+collector·refiner 를 `compose.jobs.yml`로 뺄지는 데이터 담당과 정한 뒤 합니다.
+`docker network prune -f`는 쓰지 않습니다. 공용 서버에서 다른 사람이 쓰는 네트워크까지 지울 수 있습니다.
 
 ### 3. 내리고 → 네트워크 다시 만들고 → 올리기
 ```bash
 cd ~/p4-compose
 docker compose down                                  # 볼륨은 지우지 않음 (-v 붙이지 말 것)
-docker network rm frontend backend monitoring 2>/dev/null; docker network prune -f
+docker network ls --filter name=frontend --filter name=backend --filter name=monitoring
+# 예전 compose 네트워크(p4_frontend, p4_backend 등)에 붙은 컨테이너가 0개인지 확인하고 그것만 지운다
+for n in $(docker network ls --format '{{.Name}}' | grep -E '^p4_(frontend|backend|monitoring)$'); do
+  [ "$(docker network inspect $n -f '{{len .Containers}}')" = 0 ] && docker network rm $n
+done
 bash ~/docker_project_team1/infra/test-server/networks.sh
 docker compose up -d
 ```
@@ -87,6 +92,11 @@ docker compose exec be-content python -c "import socket;print(socket.gethostbyna
 bash ~/docker_project_team1/dev/scripts/smoke.sh
 ```
 ✅ 모두 healthy, `true 10.200.2.0/24`, `10.200.2.x` 주소, 스모크 테스트 통과
+(smoke.sh 는 회원가입을 시험하므로 실행할 때마다 테스트 계정이 하나씩 생깁니다)
+
+### 적용 기록
+- 2026-12-09 test 서버 적용 완료: 서비스 9개 healthy, smoke 25개 통과, 중단 1분 미만. 백업 `compose.yml.bak.12091738`, `compose.app.yml.bak.12091738`
+- 남은 것: collector·refiner·kafka-connect·monstache 의 profiles 제거(이미지 준비 후), collector 를 frontend 에도 연결, collector·refiner 의 `env_file: .env`를 필요한 변수만 넘기도록 변경
 
 ## 스웜으로 옮길 때 (swarm-manager)
 
