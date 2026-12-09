@@ -1,0 +1,31 @@
+# 비밀값 — 공개 저장소이므로 절대 올리지 않는다
+.env
+*.env
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.srl
+harbor.yml
+secrets/
+
+# 데이터·백업
+*.dump
+*.sql.gz
+*.bak
+backup/
+/data/raw/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 기타
+run/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

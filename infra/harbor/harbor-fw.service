@@ -1,0 +1,15 @@
+# 위치: /etc/systemd/system/harbor-fw.service
+# 도커가 시작될 때 DOCKER-USER 체인을 새로 만들므로, 도커 뒤에 방화벽 스크립트를 다시 적용한다.
+[Unit]
+Description=Harbor iptables rules
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/harbor-fw.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target docker.service

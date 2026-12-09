@@ -1,0 +1,6 @@
+# 팀원 PC가 Windows라 줄바꿈이 CRLF로 바뀌면 리눅스에서 셸 스크립트가 깨진다(/bin/bash^M)
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.svg text

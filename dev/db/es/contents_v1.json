@@ -1,0 +1,19 @@
+{
+  "settings": { "number_of_shards": 1, "number_of_replicas": 0 },
+  "mappings": {
+    "properties": {
+      "type":   { "type": "keyword" },
+      "source": { "type": "keyword" },
+      "payload": {
+        "properties": {
+          "title":          { "type": "search_as_you_type" },
+          "name":           { "type": "search_as_you_type" },
+          "original_title": { "type": "search_as_you_type" },
+          "original_name":  { "type": "search_as_you_type" },
+          "overview":       { "type": "text" }
+        }
+      }
+    }
+  },
+  "aliases": { "contents": {} }
+}

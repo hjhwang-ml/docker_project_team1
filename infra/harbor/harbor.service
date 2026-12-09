@@ -1,0 +1,19 @@
+# 위치: /etc/systemd/system/harbor.service
+# 재부팅 후 Harbor 컨테이너가 Exited(128)로 죽는 문제 대응.
+# 원인: 다른 컨테이너가 harbor-log(127.0.0.1:1514 syslog)보다 먼저 떠서 로깅 드라이버 연결에 실패한다.
+# 그래서 도커가 뜬 뒤 10초 기다렸다가 compose up 을 한 번 더 실행한다.
+[Unit]
+Description=Harbor
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/home/kevin/harbor/harbor
+ExecStartPre=/bin/sleep 10
+ExecStart=/usr/bin/docker compose up -d
+ExecStop=/usr/bin/docker compose down
+
+[Install]
+WantedBy=multi-user.target

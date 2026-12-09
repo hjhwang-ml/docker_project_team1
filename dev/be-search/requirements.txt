@@ -1,0 +1,7 @@
+# 버전 고정 근거: 범위 지정만 했다가 SQLAlchemy 2.1에서 greenlet이 빠져 기동 실패한 적이 있다.
+# 이 조합으로 동작을 확인했다. 올릴 때는 테스트 서버에서 확인 후 함께 올린다.
+fastapi==0.165.2
+uvicorn[standard]==0.56.0
+valkey==6.2.0
+prometheus_client==0.26.0
+elasticsearch[async]==8.19.3

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SceneSpot — 드라마 속 그 장소</title>
+  <link rel="icon" href="/img/pin.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css?v=0.3.2">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="logo" data-link aria-label="SceneSpot 홈">
+      <img src="/img/logo-white.svg?v=0.3.2" alt="SceneSpot" class="logo-img">
+    </a>
+    <!-- 홈에서는 본문의 큰 검색창을 쓰므로 숨긴다(body.is-home) -->
+    <form class="search search-top" role="search" autocomplete="off">
+      <input type="search" placeholder="작품이나 장소를 검색해 보세요" aria-label="검색어">
+      <ul class="suggest" role="listbox" hidden></ul>
+    </form>
+    <nav class="nav">
+      <a href="/map" data-link class="nav-link">지도</a>
+      <span id="nav-auth"></span>
+    </nav>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <footer class="footer">
+    작품 정보 출처: TMDB · 지도: 카카오맵 · 테스트 데이터는 실제와 다를 수 있습니다
+  </footer>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="/config.js"></script>
+  <script type="module" src="/js/app.js?v=0.3.2"></script>
+</body>
+</html>

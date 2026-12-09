@@ -1,0 +1,85 @@
+# 앱 계층(프론트 + 백엔드 3개). 테스트 서버 ~/p4-compose 에 두고 compose.yml과 함께 쓴다.
+#   .env 에 COMPOSE_FILE=compose.yml:compose.app.yml 을 넣으면 -f 없이 docker compose 명령이 두 파일을 합쳐 읽는다.
+# 데이터 계층(mariadb·mongo·valkey·elasticsearch·kafka)과 네트워크 frontend/backend는 compose.yml에 있다.
+#
+# 근거: 담당 영역(앱)을 별도 파일로 나누면 데이터 계층 담당자와 같은 파일을 동시에 고치다 충돌할 일이 없다.
+# (YAML 앵커는 파일을 넘어가지 않으므로 logging 설정을 여기 다시 정의한다)
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }   # 단일 호스트 디스크가 로그로 차지 않게
+
+x-be: &be
+  profiles: [app]
+  # env_file(.env 전체)을 쓰지 않고 필요한 값만 넘긴다(최소 권한).
+  # .env를 통째로 넣으면 be-search에도 Mongo root 비밀번호, be-content에도 JWT 키가 들어간다.
+  networks: [frontend, backend]      # API는 Nginx(frontend망)에서 받고 DB(backend망)로 나간다
+  restart: unless-stopped
+  logging: *logging
+  # depends_on은 일부러 두지 않는다: 앱이 DB 연결을 '처음 쓸 때' 맺고 실패하면 다음 요청에 재시도한다.
+  # 스웜은 depends_on을 무시하므로, 컴포즈에서도 없이 떠야 스웜으로 옮겨도 똑같이 동작한다.
+
+services:
+  frontend:
+    profiles: [app]
+    image: ${REG}/frontend:${FE_TAG}
+    ports: ["80:80"]                 # 외부에 여는 포트는 이것 하나
+    environment:
+      KAKAO_JS_KEY: ${KAKAO_JS_KEY:-}
+    networks: [frontend]             # DB망에는 붙지 않는다 → 프론트가 뚫려도 DB에 직접 닿지 못함
+    deploy:
+      resources: { limits: { memory: 64m } }
+    restart: unless-stopped
+    logging: *logging
+
+  be-content:
+    <<: *be
+    image: ${REG}/be-content:${BE_CONTENT_TAG}
+    environment:
+      MARIADB_HOST: mariadb
+      # MARIADB_READ_HOST: (스웜에서 slave 주소. 컴포즈는 단일 DB라 비워 두면 MARIADB_HOST를 같이 쓴다)
+      MARIADB_DATABASE: ${MARIADB_DATABASE}
+      MARIADB_USER: ${MARIADB_USER}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+      MONGO_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/?replicaSet=rs0&authSource=admin
+      VALKEY_HOST: valkey
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+    deploy:
+      resources: { limits: { memory: 256m } }
+
+  be-search:
+    <<: *be
+    image: ${REG}/be-search:${BE_SEARCH_TAG}
+    environment:
+      VALKEY_HOST: valkey
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+      ES_URL: http://elasticsearch:9200
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
+    deploy:
+      resources: { limits: { memory: 192m } }
+
+  be-user:
+    <<: *be
+    image: ${REG}/be-user:${BE_USER_TAG}
+    environment:
+      MARIADB_HOST: mariadb
+      MARIADB_DATABASE: ${MARIADB_DATABASE}
+      MARIADB_USER: ${MARIADB_USER}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+      VALKEY_HOST: valkey
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET을 .env에 넣으세요}
+    deploy:
+      # Argon2 해시가 요청당 약 19MiB를 쓰므로 다른 백엔드보다 여유를 둔다
+      resources: { limits: { memory: 320m } }
+
+  # ---- Valkey: compose.yml의 valkey 서비스를 캐시 전용 설정 이미지로 덮어쓴다 ----
+  # 여러 compose 파일을 합치면 같은 서비스의 image·command·environment는 뒤 파일 값으로 바뀐다.
+  # 데이터 계층 블록(compose.yml)은 그대로 두고 내 담당(Valkey) 설정만 여기서 관리하려는 것.
+  valkey:
+    image: ${REG}/valkey:${VALKEY_TAG:-v0.1.0}
+    command: ["sh", "-c", "exec valkey-server /usr/local/etc/valkey/valkey.conf --requirepass \"$$VALKEY_PASSWORD\""]
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+    deploy:
+      resources: { limits: { memory: 384m } }   # maxmemory 256mb + 오버헤드 여유
