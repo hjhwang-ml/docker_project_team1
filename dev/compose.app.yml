@@ -1,81 +1,98 @@
-# 앱 계층(프론트 + 백엔드 3개). 테스트 서버 ~/p4-compose 에 두고 compose.yml과 함께 쓴다.
-#   .env 에 COMPOSE_FILE=compose.yml:compose.app.yml 을 넣으면 -f 없이 docker compose 명령이 두 파일을 합쳐 읽는다.
-# 데이터 계층(mariadb·mongo·valkey·elasticsearch·kafka)과 네트워크 frontend/backend는 compose.yml에 있다.
+# 앱 계층(프론트 + 백엔드 3개 + Valkey 설정)
 #
-# 근거: 담당 영역(앱)을 별도 파일로 나누면 데이터 계층 담당자와 같은 파일을 동시에 고치다 충돌할 일이 없다.
-# (YAML 앵커는 파일을 넘어가지 않으므로 logging 설정을 여기 다시 정의한다)
+# 이 파일 하나를 test 서버(docker compose)와 스웜(docker stack deploy)에서 그대로 쓴다.
+#   test : ~/p4-compose 에서  docker compose up -d      (.env 의 COMPOSE_FILE 로 compose.yml 과 합쳐 읽음)
+#   swarm: swarm-manager 에서 set -a; . ./.env.swarm; set +a
+#                              docker stack deploy -c compose.yml -c compose.app.yml --with-registry-auth p4
+#
+# 두 환경에서 같은 파일을 쓰려고 지킨 규칙 (근거: 옮길 때 파일을 고치지 않게)
+# - 네트워크는 external: test 서버에도 스웜과 같은 이름·같은 서브넷·같은 성격(backend=internal)으로 미리 만든다.
+# - compose 가 무시하는 키(deploy.placement, max_replicas_per_node, restart_policy)는 스웜용으로 그냥 적어 둔다.
+#   compose 는 이 키들을 무시하고, 스웜은 restart: 를 무시한다 → 둘 다 적어 두면 양쪽에서 맞게 동작한다.
+# - 환경마다 다른 값(태그, replicas)은 변수로 뺀다: .env(test) / .env.swarm(스웜)
+# - profiles, container_name, build:, depends_on, links 는 쓰지 않는다.
+#   profiles 는 stack deploy 가 아예 거부한다(additional property 'profiles' is not allowed → 배포 실패).
+# - 서비스끼리는 서비스 이름(be-content, mariadb …)으로 찾는다. 스웜 stack 도 같은 이름을 DNS 별칭으로 준다.
 
 x-logging: &logging
   driver: json-file
-  options: { max-size: "10m", max-file: "3" }   # 단일 호스트 디스크가 로그로 차지 않게
+  options: { max-size: "10m", max-file: "3" }   # 디스크가 로그로 차지 않게
+
+x-app-deploy: &app-deploy
+  # 스웜: role=app 라벨 노드(worker1·worker2)에 노드당 1개씩. compose 는 placement 를 무시한다.
+  replicas: ${APP_REPLICAS:-1}          # test=1, 스웜=2 (.env.swarm). compose 도 replicas 는 지키므로 변수로 뺐다
+  placement:
+    constraints: [node.labels.role == app]
+    max_replicas_per_node: 1
+  restart_policy: { condition: any, delay: 5s }   # = restart: always (스웜은 restart: 를 무시)
+  update_config: { parallelism: 1, delay: 10s, order: start-first, failure_action: rollback }  # 무중단 교체
 
 x-be: &be
-  profiles: [app]
   # env_file(.env 전체)을 쓰지 않고 필요한 값만 넘긴다(최소 권한).
-  # .env를 통째로 넣으면 be-search에도 Mongo root 비밀번호, be-content에도 JWT 키가 들어간다.
-  networks: [frontend, backend]      # API는 Nginx(frontend망)에서 받고 DB(backend망)로 나간다
-  restart: always                    # 재부팅·데몬 재시작 후에도 항상 다시 뜨게 (테스트 서버 공통 규칙)
+  networks: [frontend, backend]         # Nginx(frontend)에서 받고 DB(backend)로 나간다. backend 는 internal 이라 인터넷 출구는 frontend 쪽
+  restart: always                       # compose 용 (재부팅·데몬 재시작 후에도 다시 뜸)
   logging: *logging
-  # depends_on은 일부러 두지 않는다: 앱이 DB 연결을 '처음 쓸 때' 맺고 실패하면 다음 요청에 재시도한다.
-  # 스웜은 depends_on을 무시하므로, 컴포즈에서도 없이 떠야 스웜으로 옮겨도 똑같이 동작한다.
+  # depends_on 없음: 앱이 DB 연결을 '처음 쓸 때' 맺고 실패하면 다음 요청에 재시도한다(스웜은 depends_on 을 무시).
 
 services:
   frontend:
-    profiles: [app]
     image: ${REG}/frontend:${FE_TAG}
-    ports: ["80:80"]                 # 외부에 여는 포트는 이것 하나
+    ports: ["80:80"]                    # 외부에 여는 포트는 이것 하나 (스웜: ingress 로 게시 → HAProxy 가 받음)
     environment:
       KAKAO_JS_KEY: ${KAKAO_JS_KEY:-}
-    networks: [frontend]             # DB망에는 붙지 않는다 → 프론트가 뚫려도 DB에 직접 닿지 못함
-    deploy:
-      resources: { limits: { memory: 64m } }
+    networks: [frontend]                # DB망에는 붙지 않는다 → 프론트가 뚫려도 DB에 직접 닿지 못함
     restart: always
     logging: *logging
+    deploy:
+      <<: *app-deploy
+      resources: { limits: { memory: 64m } }
 
   be-content:
     <<: *be
     image: ${REG}/be-content:${BE_CONTENT_TAG}
     environment:
-      MARIADB_HOST: mariadb
-      # MARIADB_READ_HOST: (스웜에서 slave 주소. 컴포즈는 단일 DB라 비워 두면 MARIADB_HOST를 같이 쓴다)
+      MARIADB_HOST: ${MARIADB_HOST:-mariadb}
+      MARIADB_READ_HOST: ${MARIADB_READ_HOST:-}     # 스웜: slave 주소. 비우면 MARIADB_HOST 를 같이 쓴다
       MARIADB_DATABASE: ${MARIADB_DATABASE}
       MARIADB_USER: ${MARIADB_USER}
       MARIADB_PASSWORD: ${MARIADB_PASSWORD}
-      MONGO_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/?replicaSet=rs0&authSource=admin
-      VALKEY_HOST: valkey
+      MONGO_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@${MONGO_HOSTS:-mongo:27017}/?replicaSet=rs0&authSource=admin
+      VALKEY_HOST: ${VALKEY_HOST:-valkey}
       VALKEY_PASSWORD: ${VALKEY_PASSWORD}
     deploy:
+      <<: *app-deploy
       resources: { limits: { memory: 256m } }
 
   be-search:
     <<: *be
     image: ${REG}/be-search:${BE_SEARCH_TAG}
     environment:
-      VALKEY_HOST: valkey
+      VALKEY_HOST: ${VALKEY_HOST:-valkey}
       VALKEY_PASSWORD: ${VALKEY_PASSWORD}
-      ES_URL: http://elasticsearch:9200
+      ES_URL: ${ES_URL:-http://elasticsearch:9200}
       ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
     deploy:
+      <<: *app-deploy
       resources: { limits: { memory: 192m } }
 
   be-user:
     <<: *be
     image: ${REG}/be-user:${BE_USER_TAG}
     environment:
-      MARIADB_HOST: mariadb
+      MARIADB_HOST: ${MARIADB_HOST:-mariadb}
       MARIADB_DATABASE: ${MARIADB_DATABASE}
       MARIADB_USER: ${MARIADB_USER}
       MARIADB_PASSWORD: ${MARIADB_PASSWORD}
-      VALKEY_HOST: valkey
+      VALKEY_HOST: ${VALKEY_HOST:-valkey}
       VALKEY_PASSWORD: ${VALKEY_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET을 .env에 넣으세요}
     deploy:
+      <<: *app-deploy
       # Argon2 해시가 요청당 약 19MiB를 쓰므로 다른 백엔드보다 여유를 둔다
       resources: { limits: { memory: 320m } }
 
-  # ---- Valkey: compose.yml의 valkey 서비스를 캐시 전용 설정 이미지로 덮어쓴다 ----
-  # 여러 compose 파일을 합치면 같은 서비스의 image·command·environment는 뒤 파일 값으로 바뀐다.
-  # 데이터 계층 블록(compose.yml)은 그대로 두고 내 담당(Valkey) 설정만 여기서 관리하려는 것.
+  # ---- Valkey: compose.yml 의 valkey 서비스를 캐시 전용 설정 이미지로 덮어쓴다 ----
+  # 여러 파일을 합치면 같은 서비스의 image·command·environment 는 뒤 파일 값으로 바뀐다(compose, stack 둘 다).
   valkey:
     image: ${REG}/valkey:${VALKEY_TAG:-v0.1.0}
     command: ["sh", "-c", "exec valkey-server /usr/local/etc/valkey/valkey.conf --requirepass \"$$VALKEY_PASSWORD\""]
@@ -83,4 +100,12 @@ services:
       VALKEY_PASSWORD: ${VALKEY_PASSWORD}
     restart: always
     deploy:
+      restart_policy: { condition: any, delay: 5s }
       resources: { limits: { memory: 384m } }   # maxmemory 256mb + 오버헤드 여유
+
+# 네트워크는 이 파일이 만들지 않는다. test 서버는 infra/test-server/networks.sh, 스웜은 swarm-manager 에서 미리 만든다.
+# 같은 이름·같은 서브넷이라 이 블록이 두 환경에서 똑같다.
+networks:
+  frontend:   { external: true }
+  backend:    { external: true }
+  monitoring: { external: true }

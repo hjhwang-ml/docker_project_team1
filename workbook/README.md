@@ -7,8 +7,8 @@
 |---|---|---|---|
 | 01 | [Harbor 서버 구축](01-harbor-server.md) | 인프라 | 완료 |
 | 02 | [Harbor 클라이언트 설정 (Windows·빌드 VM·노드)](02-harbor-client.md) | 모두 | 완료 |
-| 03 | 테스트 서버(컴포즈) 구성 | 인프라·데이터 | 작성 예정 |
+| 03 | [test 서버를 스웜과 같은 모양으로 맞추기](03-test-server-swarm-parity.md) | 인프라·개발·데이터 | 작성 |
 | 04 | 앱 빌드 → Harbor push → 테스트 배포 | 개발 | [dev/README.md](../dev/README.md#소스-수정-후-테스트-순서-test-서버) 참고 |
-| 05 | 스웜 초기화·오버레이 네트워크 | 인프라 | 작성 예정 |
+| 05 | 스웜 초기화·오버레이 네트워크 | 인프라 | 작성 예정 (매니저 구성 완료, worker1~3·mon 조인) |
 
 새 문서는 `번호-주제.md`로 만들고 위 표에 한 줄 추가해 주세요. 쓰는 법은 [CONTRIBUTING.md](../CONTRIBUTING.md#4-워크북-쓰는-법)에 있습니다.

@@ -15,7 +15,8 @@ p4-app/
 ├── valkey/                    캐시 전용 Valkey 설정(valkey.conf) + Dockerfile
 ├── db/                        MariaDB 스키마(안), 샘플 데이터, ES 인덱스, load_sample.sh
 ├── scripts/smoke.sh           Nginx를 거쳐 대표 API를 호출하는 스모크 테스트
-├── compose.app.yml            ~/p4-compose 에 두는 앱 계층 compose
+├── compose.app.yml            앱 계층 compose — test 서버(compose)와 스웜(stack deploy)에서 같은 파일 사용
+├── .env.swarm.example         스웜에서만 다른 값(replicas 2, DB 주소 등)
 ├── remove-old-app.awk         compose.yml 에서 예전 frontend/backend 블록만 지우는 스크립트
 └── .env.example               .env 에 추가할 값
 ```
@@ -39,11 +40,11 @@ docker push $REG/$S:$TAG
 cd ~/p4-compose
 V=$(echo ${S^^} | tr - _)_TAG                            # be-content → BE_CONTENT_TAG, frontend → FRONTEND_TAG(아래 주의)
 sed -i "s/^$V=.*/$V=$TAG/" .env && grep "^$V=" .env
-docker compose --profile app up -d --no-deps $S
+docker compose up -d --no-deps $S
 
 # 4) 확인
 sleep 10
-docker compose --profile app ps $S
+docker compose ps $S
 docker compose logs $S --tail 20
 bash ~/p4-app/scripts/smoke.sh
 ```

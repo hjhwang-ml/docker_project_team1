@@ -1,7 +1,9 @@
 # 비밀값 — 공개 저장소이므로 절대 올리지 않는다
 .env
+.env.*
 *.env
 !.env.example
+!.env.*.example
 *.key
 *.pem
 *.p12

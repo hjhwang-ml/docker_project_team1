@@ -41,6 +41,8 @@
 - [x] Harbor 구축 (v2.15.5, Trivy, `harbor.internal` 인증서, 방화벽) — [`infra/harbor/`](infra/harbor/), [워크북](workbook/01-harbor-server.md)
 - [x] 테스트 서버 데이터 계층 기동 (MariaDB·MongoDB·Valkey·ES·Kafka)
 - [x] 앱 v0.3.x: 프론트 + 백엔드 3개(API 17개) + Valkey — [`dev/`](dev/)
-- [ ] 스웜 구성, HAProxy, 모니터링
+- [x] 스웜 초기화, overlay 네트워크 3개, worker1~3·mon 조인
+- [x] 앱 compose 파일을 test 서버·스웜 공용으로 정리 — [워크북 03](workbook/03-test-server-swarm-parity.md)
+- [ ] HAProxy, 모니터링, 스웜 배포
 - [ ] 데이터 수집·적재 파이프라인
 - [ ] 부하·장애 테스트, 보안 점검
