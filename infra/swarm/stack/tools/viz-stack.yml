@@ -1,0 +1,57 @@
+# viz-stack.yml — Swarm Visualizer 를 docker.sock 없이, root 없이 띄우는 구성 (시연용)
+#
+#   브라우저 ─8080─▶ visualizer (uid 65534, 소켓 없음, 읽기 전용 FS)
+#                       │ DOCKER_HOST=tcp://socket-proxy:2375   (tools 오버레이 안에서만, 밖에 안 엶)
+#                       ▼
+#                    socket-proxy (매니저, docker.sock 읽기 전용 마운트, GET 만 통과, 노드·서비스·태스크만 허용)
+#
+# 배포: cd /home/kevin/stack/tools && docker stack deploy -c viz-stack.yml viz --with-registry-auth --detach=false
+# 접속: http://192.168.0.210:8080      제거: docker stack rm viz
+services:
+  socket-proxy:
+    image: harbor.internal:8443/p4/socket-proxy:3.4.9-r0-ls109-sec
+    environment:
+      POST: "0"          # GET·HEAD 만 허용 → 무엇도 만들거나 지우거나 실행할 수 없음
+      NODES: "1"         # 노드 목록 읽기
+      SERVICES: "1"      # 서비스 목록 읽기
+      TASKS: "1"         # 태스크 목록 읽기
+      PING: "1"          # API 연결 확인
+      VERSION: "1"       # API 버전 확인
+      INFO: "0"
+      CONTAINERS: "0"
+      NETWORKS: "1"       # visualizer 가 망 목록도 읽음 (GET 만)
+      SECRETS: "0"       # secret 은 막음
+      EXEC: "0"
+      IMAGES: "0"
+      VOLUMES: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - { type: tmpfs, target: /run }   # 읽기 전용 FS 에서 HAProxy 가 쓰는 임시 폴더
+    read_only: true
+    networks: [tools]                   # 포트 게시 없음 (tools 망 안에서만 접근)
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]   # 스웜 API 는 매니저 소켓에서만 나옴
+
+  visualizer:
+    image: harbor.internal:8443/p4/swarm-visualizer:20261216-sec
+    user: "65534:65534"                 # nobody (비root)
+    read_only: true
+    environment:
+      DOCKER_HOST: tcp://socket-proxy:2375
+      CLUSTER_NAME: SceneSpot
+      CONTEXT_ROOT: /viz
+      HIDE_ALL_ENVS: "true"             # 브라우저로 환경변수 안 보냄
+      HIDE_ALL_SECRETS: "true"
+      HIDE_ALL_CONFIGS: "true"
+      HIDE_ALL_MOUNTS: "true"
+    networks: [tools]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+
+networks:
+  tools:                                # 시연 도구 전용 오버레이 1개 (portainer 와 같이 씀, 10.200.4.0/24, 미리 생성)
+    external: true

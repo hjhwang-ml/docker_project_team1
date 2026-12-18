@@ -1,0 +1,35 @@
+# HAProxy — 외부 입구 (443 TLS 종료 → front 라운드로빈), 매니저(role=edge) 고정
+# 스택 이름: edge   배포: docker stack deploy --with-registry-auth -c haproxy-stack.yml edge
+services:
+  haproxy:
+    image: harbor.internal:8443/p4/haproxy:v2.0.0-sec
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"   # root 아닌 사용자가 80·443 을 열 수 있게
+    secrets:
+      - source: haproxy_pem_v1
+        target: haproxy_pem                      # /run/secrets/haproxy_pem (cfg 의 crt 경로)
+    ports:
+      - { target: 80,   published: 80,   protocol: tcp, mode: host }   # http → https 리다이렉트
+      - { target: 443,  published: 443,  protocol: tcp, mode: host }   # 서비스 입구
+      - { target: 8404, published: 8404, protocol: tcp, mode: host }   # stats·/metrics (허용 대역만)
+    networks: [frontend, monitoring, tools]
+    configs:
+      - { source: haproxy_cfg_v4, target: /usr/local/etc/haproxy/haproxy.cfg, uid: "99", gid: "99", mode: 0440 }
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.role == edge]
+      resources:
+        limits: { memory: 256M }
+      restart_policy: { condition: any, delay: 5s }
+      update_config:   { parallelism: 1, failure_action: pause, monitor: 5s, order: stop-first }
+      rollback_config: { parallelism: 1, failure_action: pause, monitor: 5s, order: stop-first }
+
+networks:
+  frontend:   { external: true }
+  monitoring: { external: true }
+  tools:      { external: true }
+secrets:
+  haproxy_pem_v1: { external: true }
+configs:
+  haproxy_cfg_v4: { external: true }

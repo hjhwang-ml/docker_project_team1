@@ -39,7 +39,7 @@ services:
     image: ${REG}/frontend:${FE_TAG}
     ports: ["80:80"]                    # 외부에 여는 포트는 이것 하나 (스웜: ingress 로 게시 → HAProxy 가 받음)
     environment:
-      KAKAO_JS_KEY: ${KAKAO_JS_KEY:-}
+      KAKAO_JS_KEY: "__KAKAO_JS_KEY__"
     networks: [frontend]                # DB망에는 붙지 않는다 → 프론트가 뚫려도 DB에 직접 닿지 못함
     restart: always
     logging: *logging

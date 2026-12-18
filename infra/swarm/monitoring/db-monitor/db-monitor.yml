@@ -1,0 +1,45 @@
+# DB 감시 스택 — sql·json exporter 가 DB 에 질의, alloy 가 모아 Prometheus 로 보냄
+services:
+  alloy:
+    image: harbor.internal:8443/p4/alloy:v1.10.0-sec
+    user: "473:473"                  # DB 지표를 망으로만 읽어 root 불필요 (이미지 안 alloy 계정)
+    command: [run, --server.http.listen-addr=0.0.0.0:12345, --storage.path=/var/lib/alloy/data, /etc/alloy/config.alloy]
+    configs:
+      - { source: dbmon_alloy_v5, target: /etc/alloy/config.alloy }
+    secrets: [mariadb_monitor_pw_v1, mongo_monitor_pw_v2, es_monitor_pw_v1]
+    networks: [backend, monitoring]
+    deploy:
+      placement: { constraints: [node.role == worker] }
+      resources: { limits: { memory: 384m } }
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+  json-exporter:
+    image: harbor.internal:8443/p4/json-exporter:v0.8.0-sec
+    command: [--config.file=/etc/json_exporter.yml]
+    configs:
+      - { source: dbmon_json_v1, target: /etc/json_exporter.yml }
+    networks: [backend]
+    deploy:
+      placement: { constraints: [node.role == worker] }
+      resources: { limits: { memory: 64m } }
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+  sql-exporter:
+    image: harbor.internal:8443/p4/sql_exporter:0.24.14-sec
+    command: [--config.file=/etc/sql_exporter.yml]
+    secrets:
+      - { source: sql_exporter_cfg_v1, target: /etc/sql_exporter.yml }
+    networks: [backend]
+    deploy:
+      placement: { constraints: [node.role == worker] }
+      resources: { limits: { memory: 64m } }
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+configs:
+  dbmon_json_v1: { file: ./json_exporter.yml }
+  dbmon_alloy_v5: { file: ./config.alloy }
+secrets:
+  sql_exporter_cfg_v1: { external: true }
+  mariadb_monitor_pw_v1: { external: true }
+  mongo_monitor_pw_v2: { external: true }
+  es_monitor_pw_v1: { external: true }
+networks:
+  backend: { external: true }
+  monitoring: { external: true }

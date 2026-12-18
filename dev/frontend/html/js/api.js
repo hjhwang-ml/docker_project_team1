@@ -47,7 +47,9 @@ export const api = {
   suggest: (q) => call('GET', `/search/suggest?${qs({ q })}`),
   search: (q, kind = 'all', page = 1) => call('GET', `/search?${qs({ q, kind, page })}`),
   // be-user
-  signup: (email, password, nickname) => call('POST', '/auth/signup', { email, password, nickname }),
+  signupOptions: () => call('GET', '/auth/options'),
+  signup: (email, password, nickname, genre_ids, ott_ids) =>
+    call('POST', '/auth/signup', { email, password, nickname, genre_ids, ott_ids }),
   login: (email, password) => call('POST', '/auth/login', { email, password }),
   logout: () => call('POST', '/auth/logout'),
   me: () => call('GET', '/me'),

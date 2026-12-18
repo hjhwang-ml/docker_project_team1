@@ -1,0 +1,26 @@
+# 버전 고정: dev 백엔드와 같은 방식 (범위 지정으로 기동 실패한 경험). 올릴 때는 test 서버에서 확인 후 함께 올린다.
+confluent-kafka==2.6.1
+requests==2.32.3
+
+# --- OpenTelemetry (트레이스) ---
+# 근거: 앱 트레이스를 Tempo로 보낸다. 설치·동작을 확인한 조합을 고정한다(2026-12-09).
+opentelemetry-api==1.46.1
+opentelemetry-distro==0.67b1
+opentelemetry-exporter-otlp==1.46.1
+opentelemetry-exporter-otlp-proto-common==1.46.1
+opentelemetry-exporter-otlp-proto-grpc==1.46.1
+opentelemetry-instrumentation-asyncio==0.67b1
+opentelemetry-instrumentation-confluent-kafka==0.67b1
+opentelemetry-instrumentation-dbapi==0.67b1
+opentelemetry-instrumentation-exceptions==0.67b1
+opentelemetry-instrumentation-grpc==0.67b1
+opentelemetry-instrumentation-logging==0.67b1
+opentelemetry-instrumentation-requests==0.67b1
+opentelemetry-instrumentation-sqlite3==0.67b1
+opentelemetry-instrumentation-threading==0.67b1
+opentelemetry-instrumentation-urllib==0.67b1
+opentelemetry-instrumentation-urllib3==0.67b1
+opentelemetry-instrumentation-wsgi==0.67b1
+opentelemetry-proto==1.46.1
+opentelemetry-sdk==1.46.1
+opentelemetry-semantic-conventions==0.67b1

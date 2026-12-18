@@ -1,0 +1,19 @@
+modules:
+  connect:
+    metrics:
+      - name: kafka_connect_connector
+        type: object
+        path: '{.*.status}'
+        labels:
+          name: '{.name}'
+          state: '{.connector.state}'
+        values:
+          info: 1
+      - name: kafka_connect_task
+        type: object
+        path: '{.*.status.tasks[*]}'
+        labels:
+          task: '{.id}'
+          state: '{.state}'
+        values:
+          info: 1

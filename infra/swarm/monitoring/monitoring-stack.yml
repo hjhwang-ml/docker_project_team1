@@ -1,0 +1,89 @@
+# SceneSpot 모니터링 수집기 스택 — 노드마다 하나씩(global)
+#   alloy: 호스트 지표·컨테이너 로그·journal·백업 결과(.prom) → mon(Prometheus, Loki)
+#   cadvisor: 컨테이너 자원 사용량 (alloy 가 127.0.0.1:8081 에서 가져감)
+#   docker-events: 컨테이너 생성·종료 이벤트 (alloy 가 로그로 수집)
+# 배포(manager): cd /home/kevin/stack/monitoring && docker stack deploy -c monitoring-stack.yml mon-agent --with-registry-auth
+# 대상: 매니저 + worker1~3 (role != mon). worker4(mon) 수집기는 central-stack(monitoring 스택)에 있음
+# 설정 변경: config.alloy 를 고치면 아래 configs 이름을 _v2 로 올려 다시 배포 (스웜 config 는 수정 불가)
+# 매니저 포함 이유: 매니저도 지표·로그 수집 대상 (작업 금지 원칙의 예외: 수집 에이전트)
+
+x-logging: &default-logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+x-agent-deploy: &agent-deploy
+  mode: global
+  placement:
+    constraints: [node.labels.role != mon]
+  restart_policy: { condition: any, delay: 5s }
+
+configs:
+  alloy_config_v1:
+    file: ./config.alloy        # 배포할 때 이 파일로 스웜 config 를 만듦 (Raft 에 저장 → 이미지와 무관하게 유지)
+
+networks:
+  hostnet:                      # 호스트 망: compose 의 network_mode: host 와 같음 (127.0.0.1 로만 열어 LAN 노출 없음)
+    external: true
+    name: host
+
+volumes:
+  alloy-data: {}                # 노드별 로컬 볼륨: 전송 실패 시 잠시 쌓아 두는 버퍼 (DB 데이터 아님)
+
+services:
+  alloy:
+    image: harbor.internal:8443/p4/alloy:v1.10.0-sec
+    hostname: "{{.Node.Hostname}}"    # 지표·로그의 host 라벨이 노드 이름이 되게 (대시보드가 이 값을 씀)
+    command:
+      - run
+      - --server.http.listen-addr=127.0.0.1:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    environment:
+      PROM_URL: http://192.168.0.219:9090/api/v1/write
+      LOKI_URL: http://192.168.0.219:3100/loki/api/v1/push
+      CADVISOR_ADDR: 127.0.0.1:8081
+    configs:
+      - { source: alloy_config_v1, target: /etc/alloy/config.alloy }
+    volumes:
+      - { type: volume, source: alloy-data, target: /var/lib/alloy/data }
+      - { type: bind, source: /var/run/docker.sock, target: /var/run/docker.sock, read_only: true }
+      - { type: bind, source: /, target: /rootfs, read_only: true, bind: { propagation: rslave } }
+      - { type: bind, source: /proc, target: /host/proc, read_only: true }
+      - { type: bind, source: /sys, target: /sys, read_only: true }
+    networks: [hostnet]
+    deploy:
+      <<: *agent-deploy
+      resources: { limits: { memory: 384m } }
+    logging: *default-logging
+
+  cadvisor:
+    image: harbor.internal:8443/p4/cadvisor:v0.60.6-sec
+    command:
+      - --listen_ip=127.0.0.1           # 호스트 망이라 리슨 주소로 LAN 노출을 막음 (compose 의 127.0.0.1:8081 게시와 같은 효과)
+      - --port=8081
+      - --docker_only=true
+      - --housekeeping_interval=15s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.service,com.docker.compose.project,com.docker.swarm.service.name
+    volumes:
+      - { type: bind, source: /, target: /rootfs, read_only: true }
+      - { type: bind, source: /var/run, target: /var/run, read_only: true }
+      - { type: bind, source: /sys, target: /sys, read_only: true }
+      - { type: bind, source: /var/lib/docker, target: /var/lib/docker, read_only: true }
+      - { type: bind, source: /dev/disk, target: /dev/disk, read_only: true }
+    networks: [hostnet]
+    deploy:
+      <<: *agent-deploy
+      resources: { limits: { memory: 384m } }
+    logging: *default-logging
+
+  docker-events:
+    image: harbor.internal:8443/p4/docker-events:29.10.2-sec
+    command: ["docker", "events", "--filter", "type=container", "--format", "{{json .}}"]
+    volumes:
+      - { type: bind, source: /var/run/docker.sock, target: /var/run/docker.sock, read_only: true }
+    networks: [hostnet]                 # 망이 필요 없지만 스택 기본 오버레이를 만들지 않으려고 호스트 망에 둠
+    deploy:
+      <<: *agent-deploy
+      resources: { limits: { memory: 64m } }
+    logging: *default-logging

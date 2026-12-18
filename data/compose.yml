@@ -1,0 +1,133 @@
+name: p4
+
+x-logging: &default-logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  # ───────── 데이터 계층 ─────────
+  mariadb:
+    image: ${REG}/mariadb:${MARIADB_TAG}   # 설정은 이미지에 포함 (data/mariadb/Dockerfile). 여기서는 비밀값·서버별 값만 준다
+    environment:
+      TZ: Asia/Seoul                      # 모든 서비스 한국시간 통일
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${MARIADB_DATABASE}
+      MARIADB_USER: ${MARIADB_USER}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    networks: [backend]
+    deploy:
+      resources: { limits: { memory: 768m } }
+    restart: always
+    logging: *default-logging
+
+  mongo:
+    image: ${REG}/mongo:${MONGO_TAG}   # 설정은 이미지에 포함 (data/mongo/Dockerfile). 여기서는 비밀값·서버별 값만 준다
+    environment:
+      TZ: Asia/Seoul                      # 모든 서비스 한국시간 통일
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    volumes:
+      - mongo-data:/data/db
+      - ./mongo/keyfile:/etc/mongo/keyfile:ro
+    networks: [backend]
+    deploy:
+      resources: { limits: { memory: 1g } }
+    restart: always
+    logging: *default-logging
+
+  valkey:
+    image: ${REG}/base/valkey:8-alpine
+    command: >
+      valkey-server --requirepass ${VALKEY_PASSWORD}
+      --maxmemory 256mb --maxmemory-policy allkeys-lru
+      --save "" --appendonly no
+    environment:
+      TZ: Asia/Seoul                      # 모든 서비스 한국시간 통일
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -a $${VALKEY_PASSWORD} --no-auth-warning ping | grep PONG"]
+      interval: 10s
+    deploy:
+      resources: { limits: { memory: 384m } }
+    restart: always
+    logging: *default-logging
+
+  elasticsearch:
+    image: ${REG}/elasticsearch:${ES_TAG}   # 설정은 이미지에 포함 (data/elasticsearch/Dockerfile). 여기서는 비밀값·서버별 값만 준다
+    environment:
+      TZ: Asia/Seoul                      # 모든 서비스 한국시간 통일
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    networks: [backend]
+    deploy:
+      resources: { limits: { memory: 2g } }
+    restart: always
+    logging: *default-logging
+
+  kafka:
+    image: ${REG}/kafka:${KAFKA_TAG}   # 설정은 이미지에 포함 (data/kafka/broker/Dockerfile). 여기서는 비밀값·서버별 값만 준다
+    environment:
+      TZ: Asia/Seoul                      # 모든 서비스 한국시간 통일
+      SCENESPOT_TOPIC_RF: ${CONNECT_RF:-1}   # 토픽 복제 수 (test 1, 스웜 3)
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    networks: [backend]
+    deploy:
+      resources: { limits: { memory: 1g } }
+    restart: always
+    logging: *default-logging
+
+  # ───────── 데이터 계층 상시 서비스 (이미지 준비 전) ─────────
+  # profiles: [data-pending] → 이미지가 Harbor 에 올라가면 profiles 줄을 지운다.
+  #   그 전까지 docker compose up -d 에서 빠진다(없는 이미지를 받으려다 up 전체가 실패하지 않게).
+  #   profiles 가 남아 있으면 docker stack deploy 가 거부하므로 스웜 전에는 반드시 지울 것.
+  # collector·refiner(한 번 돌고 끝나는 작업)는 compose.jobs.yml 로 옮겼다.
+  kafka-connect:
+    image: ${REG}/kafka-connect:${KAFKA_CONNECT_TAG:-${APP_TAG}}
+    environment:
+      TZ: Asia/Seoul                      # 모든 서비스 한국시간 통일
+      CONNECT_BOOTSTRAP: kafka:9092
+      CONNECT_RF: ${CONNECT_RF:-1}          # 내부 토픽·DLQ 복제 수. test(broker 1대)=1, 스웜=3 (.env.swarm)
+      MONGO_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD_URL}@${MONGO_HOSTS:-mongo:27017}/?replicaSet=rs0&authSource=admin
+    networks: [backend]
+    depends_on:
+      kafka: { condition: service_healthy }
+      mongo: { condition: service_healthy }
+    deploy:
+      restart_policy: { condition: any, delay: 5s }   # 스웜용 (스웜은 restart: 를 무시)
+      resources: { limits: { memory: 768m } }
+    restart: always                                   # compose 용
+    logging: *default-logging
+
+  monstache:
+    image: ${REG}/monstache:${MONSTACHE_TAG}   # 설정은 이미지에 포함 (data/monstache/Dockerfile). 여기서는 비밀값·서버별 값만 준다
+    environment:
+      TZ: Asia/Seoul                      # 모든 서비스 한국시간 통일
+      MONSTACHE_MONGO_URL: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD_URL}@${MONGO_HOSTS:-mongo:27017}/?replicaSet=rs0&authSource=admin
+      MONSTACHE_ES_URLS: ${ES_URL:-http://elasticsearch:9200}
+      MONSTACHE_ES_USER: elastic
+      MONSTACHE_ES_PASS: ${ELASTIC_PASSWORD}
+    networks: [backend]
+    depends_on:
+      mongo: { condition: service_healthy }
+      elasticsearch: { condition: service_healthy }
+    deploy:
+      restart_policy: { condition: any, delay: 5s }   # 스웜용
+      resources: { limits: { memory: 128m } }
+    restart: always                                   # compose 용
+    logging: *default-logging
+
+volumes:
+  mariadb-data: { driver: local, driver_opts: { type: none, o: bind, device: /DATA/mariadb } }
+  mongo-data:   { driver: local, driver_opts: { type: none, o: bind, device: /DATA/mongo } }
+  es-data:      { driver: local, driver_opts: { type: none, o: bind, device: /DATA/es } }
+  kafka-data:   { driver: local, driver_opts: { type: none, o: bind, device: /DATA/kafka } }
+
+networks:
+  frontend:   { external: true }
+  backend:    { external: true }
+  monitoring: { external: true }

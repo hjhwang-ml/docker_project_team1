@@ -58,7 +58,7 @@ CREATE TABLE content (
 ) ENGINE=InnoDB;
 
 -- 출처 제목 → 작품 매칭표 (시즌 묶기, 매칭 상태, 수동 매칭 보존)
---   kcisa: source_ref = CSV 제목 그대로 (예: '1박2일 시즌4')
+--   kcisa: source_ref = 'tv:' 또는 'movie:' + CSV 제목 (예: 'tv:1박2일 시즌4', 'movie:괴물'). 같은 제목의 영화·드라마를 구분
 --   kofa : source_ref = 영화작품코드 (예: 'K17686')
 --   match_status = 'manual' 인 행은 정제기가 덮어쓰지 않는다.
 CREATE TABLE content_source (
@@ -312,4 +312,3 @@ CREATE TABLE etl_log (
   PRIMARY KEY (log_id),
   KEY idx_job_time (job, started_at)
 ) ENGINE=InnoDB;
-

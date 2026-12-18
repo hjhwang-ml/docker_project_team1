@@ -1,0 +1,32 @@
+# portainer-stack.yml — Portainer 서버(매니저 1개) + 에이전트(노드 5대, global)
+# 배포: cd /home/kevin/stack/tools && docker stack deploy -c portainer-stack.yml portainer --with-registry-auth --detach=false
+# 접속: https://192.168.0.210:9443  (자체 서명 인증서, 처음 5분 안에 admin 비밀번호를 만들어야 함)
+services:
+  agent:                                   # 노드마다 하나: 그 노드의 docker.sock 으로 컨테이너·볼륨 정보를 모아 서버에 줌
+    image: harbor.internal:8443/p4/portainer-agent:2.45.5-sec
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/lib/docker/volumes:/var/lib/docker/volumes
+    networks: [tools]
+    deploy:
+      mode: global                         # 노드 5대 모두에 1개씩 (replicas 개념 없음)
+      placement:
+        constraints: [node.platform.os == linux]
+
+  portainer:                               # 웹 화면 서버: 에이전트(tasks.agent:9001)에 붙어 클러스터 전체를 보여 줌
+    image: harbor.internal:8443/p4/portainer-ce:2.45.5-sec
+    command: -H tcp://tasks.agent:9001 --tlsskipverify
+    volumes:
+      - portainer_data:/data               # 계정·설정 (매니저 /var/lib/docker/volumes, 시연용 도구라 백업 안 함)
+    networks: [tools]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+
+networks:
+  tools:                                   # 시연 도구 전용 오버레이 1개 (viz 와 같이 씀, 10.200.4.0/24, 미리 생성)
+    external: true
+
+volumes:
+  portainer_data:

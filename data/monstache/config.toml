@@ -1,0 +1,31 @@
+# Monstache: MongoDB scenespot_search → Elasticsearch 복사
+# 접속 정보(비밀번호 포함)는 이 파일에 쓰지 않는다. compose 환경변수로 준다:
+#   MONSTACHE_MONGO_URL, MONSTACHE_ES_URLS, MONSTACHE_ES_USER, MONSTACHE_ES_PASS
+# 인덱스(매핑)는 미리 만들어 둔다: data/schema/es/*.json → contents_v2, locations_v2
+# 백엔드는 별칭 contents / locations 로 읽는다. 재색인할 때는 새 인덱스를 만들고 별칭만 옮긴다.
+
+# 시작할 때 컬렉션 전체를 한 번 읽어 ES 와 맞춘다 (빠진 문서 보충)
+direct-read-namespaces = ["scenespot_search.search_content", "scenespot_search.search_location"]
+# 그 뒤로는 변경 스트림으로 추가·수정·삭제를 따라간다 (정제기가 다시 돌면 바로 반영)
+change-stream-namespaces = ["scenespot_search.search_content", "scenespot_search.search_location"]
+# 원본 scenespot_raw 등 다른 DB 는 절대 복사하지 않는다
+namespace-regex = '^scenespot_search\.(search_content|search_location)$'
+
+# 재시작해도 이어서 받는다 (위치는 Mongo 'monstache' DB 에 저장)
+resume = true
+resume-name = "scenespot"
+
+# 오류를 로그로 남기되 멈추지 않는다
+fail-fast = false
+verbose = false
+stats = false
+gzip = true
+
+[[mapping]]
+namespace = "scenespot_search.search_content"
+index = "contents_v2"
+
+[[mapping]]
+namespace = "scenespot_search.search_location"
+index = "locations_v2"
+

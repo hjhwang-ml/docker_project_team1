@@ -1,0 +1,13 @@
+[Unit]
+Description=SceneSpot custom iptables rules (DOCKER-USER)
+After=docker.service
+Requires=docker.service
+# 순서가 핵심: dockerd 가 DOCKER-USER 체인을 만든 뒤에 우리 규칙을 얹어야 한다
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/scenespot-fw.sh
+
+[Install]
+WantedBy=multi-user.target

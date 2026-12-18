@@ -1,0 +1,89 @@
+local.file "maria" {
+  filename = "/run/secrets/mariadb_monitor_pw_v1"
+}
+local.file "mongo" {
+  filename = "/run/secrets/mongo_monitor_pw_v2"
+}
+local.file "es" {
+  filename = "/run/secrets/es_monitor_pw_v1"
+}
+
+prometheus.exporter.mysql "master" {
+  data_source_name = "monitor:" + string.trim_space(local.file.maria.content) + "@tcp(mariadb-master:3306)/"
+}
+prometheus.exporter.mysql "slave" {
+  data_source_name = "monitor:" + string.trim_space(local.file.maria.content) + "@tcp(mariadb-slave:3306)/"
+}
+prometheus.exporter.mongodb "m1" {
+  mongodb_uri = "mongodb://monitor:" + string.replace(string.replace(string.replace(string.replace(string.replace(string.replace(string.trim_space(local.file.mongo.content), "%", "%25"), "#", "%23"), "/", "%2F"), "?", "%3F"), "@", "%40"), ":", "%3A") + "@mongo1:27017/admin?authSource=admin&directConnection=true"
+  enable_replicaset_status = true
+  direct_connect = true
+}
+prometheus.exporter.mongodb "m2" {
+  mongodb_uri = "mongodb://monitor:" + string.replace(string.replace(string.replace(string.replace(string.replace(string.replace(string.trim_space(local.file.mongo.content), "%", "%25"), "#", "%23"), "/", "%2F"), "?", "%3F"), "@", "%40"), ":", "%3A") + "@mongo2:27017/admin?authSource=admin&directConnection=true"
+  enable_replicaset_status = true
+  direct_connect = true
+}
+prometheus.exporter.mongodb "m3" {
+  mongodb_uri = "mongodb://monitor:" + string.replace(string.replace(string.replace(string.replace(string.replace(string.replace(string.trim_space(local.file.mongo.content), "%", "%25"), "#", "%23"), "/", "%2F"), "?", "%3F"), "@", "%40"), ":", "%3A") + "@mongo3:27017/admin?authSource=admin&directConnection=true"
+  enable_replicaset_status = true
+  direct_connect = true
+}
+prometheus.exporter.elasticsearch "es" {
+  address = "http://elasticsearch:9200"
+  basic_auth {
+    username = "monitor"
+    password = string.trim_space(local.file.es.content)
+  }
+}
+prometheus.exporter.kafka "kafka" {
+  kafka_uris = ["kafka1:9092", "kafka2:9092", "kafka3:9092"]
+  instance   = "kafka"
+}
+
+discovery.relabel "w1" {
+  targets = array.concat(prometheus.exporter.mysql.master.targets, prometheus.exporter.mongodb.m1.targets, prometheus.exporter.kafka.kafka.targets)
+  rule {
+    target_label = "host"
+    replacement  = "worker1"
+  }
+}
+discovery.relabel "w2" {
+  targets = array.concat(prometheus.exporter.mysql.slave.targets, prometheus.exporter.mongodb.m2.targets)
+  rule {
+    target_label = "host"
+    replacement  = "worker2"
+  }
+}
+discovery.relabel "w3" {
+  targets = array.concat(prometheus.exporter.mongodb.m3.targets, prometheus.exporter.elasticsearch.es.targets)
+  rule {
+    target_label = "host"
+    replacement  = "worker3"
+  }
+}
+
+prometheus.scrape "db" {
+  targets         = array.concat(discovery.relabel.w1.output, discovery.relabel.w2.output, discovery.relabel.w3.output)
+  forward_to      = [prometheus.remote_write.default.receiver]
+  scrape_interval = "15s"
+}
+prometheus.remote_write "default" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
+  }
+}
+
+prometheus.scrape "connect" {
+  targets         = [{"__address__" = "json-exporter:7979", "host" = "worker3"}]
+  metrics_path    = "/probe"
+  params          = { "module" = ["connect"], "target" = ["http://kafka-connect:8083/connectors?expand=status"] }
+  forward_to      = [prometheus.remote_write.default.receiver]
+  scrape_interval = "15s"
+}
+
+prometheus.scrape "etl" {
+  targets         = [{"__address__" = "sql-exporter:9399", "host" = "worker1"}]
+  forward_to      = [prometheus.remote_write.default.receiver]
+  scrape_interval = "15s"
+}

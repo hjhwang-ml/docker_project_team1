@@ -1,0 +1,15 @@
+# SceneSpot MariaDB 서버 설정 (예전 compose command: 옵션을 옮김)
+[mysqld]
+character-set-server    = utf8mb4
+collation-server        = utf8mb4_unicode_ci
+innodb_buffer_pool_size = 256M
+
+# binlog: 시점 복구(PITR) + master→slave 복제용 (2026-12-13, 백업 담당 요청)
+# - 파일은 데이터 폴더(/var/lib/mysql = 볼륨) 안 mysql-bin.000001 … 로 쌓인다
+# - server_id 는 노드마다 달라야 한다: 기본 1(master·test), slave 는 스택 파일에서 --server-id=2 로 덮어쓴다
+log_bin                    = mysql-bin
+binlog_format              = ROW
+binlog_expire_logs_seconds = 604800
+sync_binlog                = 1
+server_id                  = 1
+log_slave_updates          = ON

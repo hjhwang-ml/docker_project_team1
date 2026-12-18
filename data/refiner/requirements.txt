@@ -1,0 +1,3 @@
+# 버전 고정 (pymongo 는 dev 백엔드와 같은 버전)
+pymongo==4.20.2
+PyMySQL==1.1.1

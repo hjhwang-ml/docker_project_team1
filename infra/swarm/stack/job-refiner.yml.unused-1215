@@ -1,0 +1,31 @@
+# SceneSpot 스웜 정제기(refiner) 1회 실행 — replicated-job (배포하면 한 번 실행되고 끝난다)
+x-logging: &default-logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+secrets:
+  mongo_root_uri_v1:   { external: true }
+  mariadb_password_v1: { external: true }
+
+networks:
+  backend: { external: true }
+
+services:
+  refiner:
+    image: harbor.internal:8443/p4/refiner:1673f06
+    environment:
+      TZ: Asia/Seoul
+      MARIADB_HOST: mariadb
+      MARIADB_DATABASE: scenespot
+      MARIADB_USER: app
+      MARIADB_PASSWORD_FILE: /run/secrets/mariadb_password_v1
+      MONGO_URI_FILE: /run/secrets/mongo_root_uri_v1
+    secrets: [mongo_root_uri_v1, mariadb_password_v1]
+    networks: [backend]
+    deploy:
+      mode: replicated-job
+      restart_policy: { condition: none }
+      placement:
+        constraints: [node.labels.role == data]
+      resources: { limits: { memory: 1g } }
+    logging: *default-logging

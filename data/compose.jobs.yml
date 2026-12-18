@@ -1,0 +1,67 @@
+# 한 번 돌고 끝나는 데이터 작업(collector, refiner). compose.yml 과 따로 둔다.
+#
+# 실행(test 서버, ~/p4-compose):
+#   docker compose -f compose.jobs.yml run --rm collector
+#   docker compose -f compose.jobs.yml run --rm refiner
+# .env 의 COMPOSE_FILE 에 넣지 않는다 → docker compose up -d 때 같이 뜨지 않는다.
+# 스웜: docker stack deploy -c compose.jobs.yml p4-jobs → deploy.mode: replicated-job 이라 한 번만 실행된다.
+#
+# 규칙
+# - restart 없음 + restart_policy.condition: none → 끝나면 다시 띄우지 않는다.
+# - env_file(.env 전체)을 쓰지 않고 필요한 값만 넘긴다(최소 권한). 필요한 변수는 소스 확인 후 채운다.
+# - depends_on 없음: 이 파일에는 kafka·mariadb 가 정의돼 있지 않고 스웜도 무시한다.
+#   실행 전에 compose.yml 쪽 kafka / mariadb·mongo 가 healthy 인지 확인한다.
+# - 네트워크는 external(test: networks.sh, 스웜: 매니저에서 미리 생성). 서비스 이름(kafka, mariadb …)으로 찾는다.
+# - 이미지 태그 기본값은 예전 compose.yml 과 같은 APP_TAG. 따로 올리면 .env 에 COLLECTOR_TAG / REFINER_TAG 를 넣는다.
+
+name: p4-jobs   # compose.yml(p4)과 프로젝트를 나눠서 run 때 orphan 경고·서로의 down 영향이 없게
+
+x-logging: &default-logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+x-otel-env: &otel-env
+  # 트레이스는 백엔드와 같이 Alloy(monitoring 망)로 보낸다 (compose.app.yml 과 같은 값). 수집기만 OTel 계측이 들어 있다.
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4317
+  OTEL_RESOURCE_ATTRIBUTES: deployment.environment=${OTEL_ENV:-test}
+
+x-job-deploy: &job-deploy
+  mode: replicated-job
+  restart_policy: { condition: none }
+
+services:
+  collector:
+    image: ${REG}/collector:${COLLECTOR_TAG:-${APP_TAG}}
+    environment:
+      <<: *otel-env
+      OTEL_SERVICE_NAME: collector
+      TZ: Asia/Seoul                      # 모든 서비스 한국시간 통일
+      KAFKA_BOOTSTRAP: "kafka:9092"
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+      KMDB_API_KEY: ${KMDB_API_KEY:-}
+      KMDB_START: ${KMDB_START:-0}         # KMDb 하루 한도(1,000건) 때문에 이틀째는 900
+    networks: [frontend, backend, monitoring]   # backend 는 internal → TMDB(인터넷)로 나가려면 frontend 도 필요. monitoring 은 Alloy(트레이스)
+    deploy:
+      <<: *job-deploy
+      resources: { limits: { memory: 256m } }
+    logging: *default-logging
+
+  refiner:
+    image: ${REG}/refiner:${REFINER_TAG:-${APP_TAG}}
+    environment:
+      TZ: Asia/Seoul                      # 모든 서비스 한국시간 통일
+      MARIADB_HOST: ${MARIADB_HOST:-mariadb}
+      MARIADB_DATABASE: ${MARIADB_DATABASE}
+      MARIADB_USER: ${MARIADB_USER}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+      MONGO_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@${MONGO_HOSTS:-mongo:27017}/?replicaSet=rs0&authSource=admin
+    networks: [backend]
+    deploy:
+      <<: *job-deploy
+      resources: { limits: { memory: 1g } }
+    logging: *default-logging
+
+networks:
+  frontend:   { external: true }
+  backend:    { external: true }
+  monitoring: { external: true }

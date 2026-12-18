@@ -1,0 +1,13 @@
+[Unit]
+Description=SceneSpot backup - MariaDB binlog (master) hourly copy to NFS
+Wants=network-online.target
+After=network-online.target docker.service
+# NFS 를 필수로 걸지 않음: backup 서버가 멈춰도 스크립트가 실행돼 실패를 지표·로그로 남기게 (시간 제한은 스크립트가 처리)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/scenespot-backup-binlog.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=15min

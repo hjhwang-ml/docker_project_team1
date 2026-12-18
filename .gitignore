@@ -31,3 +31,4 @@ run/
 Thumbs.db
 .idea/
 .vscode/
+*.bak*

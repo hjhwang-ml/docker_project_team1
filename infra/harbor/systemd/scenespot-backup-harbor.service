@@ -1,0 +1,15 @@
+[Unit]
+Description=SceneSpot backup - Harbor DB/registry/config + Gitea + SonarQube: local /BACKUP -> NFS
+Wants=network-online.target
+After=network-online.target docker.service
+# 로컬 파티션만 필수. NFS 는 스크립트가 시간 제한을 두고 확인 (NFS 가 없어도 로컬 덤프는 해야 하므로)
+RequiresMountsFor=/BACKUP
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/scenespot-backup-harbor.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+# 덤프류 + 레지스트리 rsync(최대 25분) + NFS 복사(최대 20분)를 감싸는 상한
+TimeoutStartSec=60min

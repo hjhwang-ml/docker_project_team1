@@ -1,0 +1,153 @@
+# SceneSpot 중앙 모니터링 스택 — mon 노드 고정: Prometheus, Grafana, Loki, Tempo + mon 수집기
+# 배포(manager): docker stack deploy -c /home/kevin/stack/monitoring/central-stack.yml monitoring --with-registry-auth
+# 데이터: mon 의 /DATA/{prometheus,grafana,loki,tempo} (compose 때와 같은 경로 → 기록 유지)
+# 설정: mon 의 /home/kevin/monitoring/ 파일을 그대로 bind (그 파일을 고치면 재시작 시 반영)
+# 포트: 9090·3100 은 worker4 IP 로(host 모드), 3000 은 ingress 로 공개. tempo 는 망 안에서만(tempo:4317)
+# 노드 수집기(매니저·worker1~3)는 mon-agent 스택(global) 담당
+
+x-logging: &default-logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+x-mon-deploy: &mon-deploy
+  replicas: 1
+  placement:
+    constraints: [node.labels.role == mon]
+  update_config: { order: stop-first }          # 같은 /DATA 를 두 컨테이너가 동시에 열지 않게
+  restart_policy: { condition: any, delay: 5s }
+
+secrets:
+  grafana_admin_pw_v1: { external: true }
+  slack_webhook_v1:    { external: true }
+
+networks:
+  monitoring: { external: true }                # 스웜 오버레이 10.200.3.0/24 (attachable). 서비스 이름으로 서로 찾음
+
+volumes:
+  alloy-data:                                   # mon alloy 버퍼 (compose 때 볼륨 이름 그대로 재사용)
+    name: monitoring_alloy-data
+
+services:
+  prometheus:
+    image: harbor.internal:8443/p4/prometheus:v3.17.0-sec
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=3GB
+      - --web.enable-remote-write-receiver     # alloy 들이 remote_write 로 밀어 넣음
+    volumes:
+      - { type: bind, source: /home/kevin/monitoring/prometheus/prometheus.yml, target: /etc/prometheus/prometheus.yml, read_only: true }
+      - { type: bind, source: /DATA/prometheus, target: /prometheus }
+    ports:
+      - { target: 9090, published: 9090, protocol: tcp, mode: host }
+    networks: [monitoring]
+    deploy:
+      <<: *mon-deploy
+      resources: { limits: { memory: 768m } }
+    logging: *default-logging
+
+  grafana:
+    image: harbor.internal:8443/p4/grafana:12.2.0-sec
+    # 알림 설정이 $SLACK_WEBHOOK_URL 을 쓰므로 시크릿 파일을 읽어 환경변수로 넘기고 원래 시작 스크립트 실행
+    entrypoint: ["/bin/sh", "-c"]
+    command: ['SLACK_WEBHOOK_URL="$$(cat /run/secrets/slack_webhook_v1)" exec /run.sh']
+    environment:
+      GF_SERVER_ROOT_URL: https://192.168.0.210/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_pw_v1   # Grafana 가 파일에서 직접 읽음
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    secrets: [grafana_admin_pw_v1, slack_webhook_v1]
+    volumes:
+      - { type: bind, source: /DATA/grafana, target: /var/lib/grafana }
+      - { type: bind, source: /home/kevin/monitoring/grafana/provisioning, target: /etc/grafana/provisioning, read_only: true }
+    networks: [monitoring]
+    deploy:
+      <<: *mon-deploy
+      resources: { limits: { memory: 512m } }
+    logging: *default-logging
+
+  loki:
+    image: harbor.internal:8443/p4/loki:3.7.11-sec
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - { type: bind, source: /home/kevin/monitoring/loki/loki.yaml, target: /etc/loki/loki.yaml, read_only: true }
+      - { type: bind, source: /DATA/loki, target: /loki }
+    ports:
+      - { target: 3100, published: 3100, protocol: tcp, mode: host }
+    networks: [monitoring]
+    deploy:
+      <<: *mon-deploy
+      resources: { limits: { memory: 512m } }
+    logging: *default-logging
+
+  tempo:
+    image: harbor.internal:8443/p4/tempo:2.10.11-sec
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - { type: bind, source: /home/kevin/monitoring/tempo/tempo.yaml, target: /etc/tempo/tempo.yaml, read_only: true }
+      - { type: bind, source: /DATA/tempo, target: /var/tempo }
+    networks: [monitoring]
+    deploy:
+      <<: *mon-deploy
+      resources: { limits: { memory: 512m } }
+    logging: *default-logging
+
+  # ───── mon 노드 수집기 (하버 응답 확인이 mon 에서 한 번만 돌게 여기 둠) ─────
+  alloy:
+    image: harbor.internal:8443/p4/alloy:v1.10.0-sec
+    hostname: worker4                               # 지표·로그 host 라벨 (compose 때와 같음)
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    environment:
+      PROM_URL: http://prometheus:9090/api/v1/write
+      LOKI_URL: http://loki:3100/loki/api/v1/push
+      CADVISOR_ADDR: cadvisor:8080
+    volumes:
+      - { type: bind, source: /home/kevin/monitoring/alloy/config.swarm.alloy, target: /etc/alloy/config.alloy, read_only: true }
+      - { type: volume, source: alloy-data, target: /var/lib/alloy/data }
+      - { type: bind, source: /var/run/docker.sock, target: /var/run/docker.sock, read_only: true }
+      - { type: bind, source: /, target: /rootfs, read_only: true, bind: { propagation: rslave } }
+      - { type: bind, source: /proc, target: /host/proc, read_only: true }
+      - { type: bind, source: /sys, target: /sys, read_only: true }
+    networks: [monitoring]
+    deploy:
+      <<: *mon-deploy
+      resources: { limits: { memory: 384m } }
+    logging: *default-logging
+
+  cadvisor:
+    image: harbor.internal:8443/p4/cadvisor:v0.60.6-sec
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=15s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.service,com.docker.compose.project,com.docker.swarm.service.name
+    volumes:
+      - { type: bind, source: /, target: /rootfs, read_only: true }
+      - { type: bind, source: /var/run, target: /var/run, read_only: true }
+      - { type: bind, source: /sys, target: /sys, read_only: true }
+      - { type: bind, source: /var/lib/docker, target: /var/lib/docker, read_only: true }
+      - { type: bind, source: /dev/disk, target: /dev/disk, read_only: true }
+    networks: [monitoring]
+    deploy:
+      <<: *mon-deploy
+      resources: { limits: { memory: 384m } }
+    logging: *default-logging
+
+  docker-events:
+    image: harbor.internal:8443/p4/docker-events:29.10.2-sec
+    command: ["docker", "events", "--filter", "type=container", "--format", "{{json .}}"]
+    volumes:
+      - { type: bind, source: /var/run/docker.sock, target: /var/run/docker.sock, read_only: true }
+    networks: [monitoring]
+    deploy:
+      <<: *mon-deploy
+      resources: { limits: { memory: 64m } }
+    logging: *default-logging

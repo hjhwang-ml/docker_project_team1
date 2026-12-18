@@ -1,0 +1,10 @@
+[Unit]
+Description=SceneSpot daily OTT update (collector -> refiner, swarm job)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=DOCKER_CONFIG=/home/kevin/.docker
+ExecStart=/usr/local/sbin/scenespot-daily-ott.sh
+TimeoutStartSec=100min

@@ -1,0 +1,54 @@
+# SceneSpot 스웜 데이터 앱 스택 — Kafka Connect(Kafka → Mongo 원본), Monstache(Mongo 검색용 → ES)
+# 배포(manager 에서만): docker stack deploy -c data-app-stack.yml --with-registry-auth data-app
+x-logging: &default-logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+secrets:
+  mongo_root_uri_v1:   { external: true }
+  elastic_password_v1: { external: true }
+
+networks:
+  backend: { external: true }
+
+services:
+  kafka-connect:
+    image: harbor.internal:8443/p4/kafka-connect:383e07c-sec
+    environment:
+      TZ: Asia/Seoul
+      CONNECT_BOOTSTRAP: "kafka1:9092,kafka2:9092,kafka3:9092"
+      CONNECT_RF: "3"
+      CONNECT_TASKS: "3"
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+      MONGO_URI_FILE: /run/secrets/mongo_root_uri_v1
+    secrets: [mongo_root_uri_v1]
+    networks: [backend]
+    stop_grace_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.role == data]
+      update_config: { order: stop-first }
+      restart_policy: { condition: any, delay: 5s }
+      resources: { limits: { memory: 1g } }
+    logging: *default-logging
+
+  monstache:
+    image: harbor.internal:8443/p4/monstache:b6dc212-sec
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - 'MONSTACHE_MONGO_URL="$$(cat /run/secrets/mongo_root_uri_v1)" MONSTACHE_ES_PASS="$$(cat /run/secrets/elastic_password_v1)" exec /bin/monstache -f /etc/monstache/config.toml'
+    environment:
+      TZ: Asia/Seoul
+      MONSTACHE_ES_URLS: http://elasticsearch:9200
+      MONSTACHE_ES_USER: elastic
+    secrets: [mongo_root_uri_v1, elastic_password_v1]
+    networks: [backend]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.role == data]
+      update_config: { order: stop-first }
+      restart_policy: { condition: any, delay: 5s }
+      resources: { limits: { memory: 256m } }
+    logging: *default-logging

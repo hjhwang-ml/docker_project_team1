@@ -1,0 +1,47 @@
+name: ci-elasticsearch
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths:
+      - 'data/elasticsearch/**'
+      - 'data/schema/es/**'
+      - 'data/.dockerignore'
+      - '.gitea/workflows/ci-elasticsearch.yml'
+env:
+  SERVICE: elasticsearch
+  SERVICE_DIR: data/elasticsearch
+  DOCKERFILE: data/elasticsearch/Dockerfile
+  CONTEXT: data
+  REGISTRY: harbor.internal:8443
+jobs:
+  build:
+    runs-on: harbor-ci
+    steps:
+      - uses: actions/checkout@v4
+
+      # SonarQube 가 https 로 바뀜 (2026-12-14): 인증서 = Harbor Local CA → runner 서버의 docker CA 를 scanner /tmp/cacerts 로 넣음
+      - name: SonarQube scan
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          docker run --rm -e SONAR_TOKEN -e SONAR_USER_HOME=/tmp/.sonar \
+            -u "$(id -u):$(id -g)" \
+            -v "$PWD/$SERVICE_DIR:/usr/src" \
+            --mount type=bind,src=/etc/docker/certs.d/harbor.internal:8443,dst=/tmp/cacerts,readonly \
+            sonarsource/sonar-scanner-cli \
+            -Dsonar.host.url=https://192.168.0.215:9000 \
+            -Dsonar.projectKey=$SERVICE \
+            -Dsonar.qualitygate.wait=false
+
+      # 공식 base 이미지(p4/base/...) + 우리 설정. 비밀값은 이미지에 넣지 않는다.
+      - name: Build and push
+        env:
+          HARBOR_USER: ${{ secrets.HARBOR_USER }}
+          HARBOR_PW: ${{ secrets.HARBOR_PW }}
+        run: |
+          TAG=${GITHUB_SHA::7}
+          echo "$HARBOR_PW" | docker login $REGISTRY -u "$HARBOR_USER" --password-stdin
+          docker build -f "$DOCKERFILE" -t $REGISTRY/p4/$SERVICE:$TAG "$CONTEXT"
+          docker push $REGISTRY/p4/$SERVICE:$TAG
+          docker logout $REGISTRY

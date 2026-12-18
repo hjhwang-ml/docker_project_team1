@@ -1,0 +1,976 @@
+===== kafka:b6dc212-sec
+[③] user=appuser
+[①] 취약점
+Unable to find image 'aquasec/trivy:latest' locally
+latest: Pulling from aquasec/trivy
+80797454ceb7: Pulling fs layer
+82ef52dae778: Pulling fs layer
+7b229517ed22: Pulling fs layer
+7bf7b88f0919: Pulling fs layer
+80797454ceb7: Download complete
+7b229517ed22: Download complete
+7bf7b88f0919: Download complete
+82ef52dae778: Download complete
+44136fa355b3: Already exists
+7b229517ed22: Pull complete
+084a5154a399: Download complete
+27bf9a932b2a: Download complete
+82ef52dae778: Pull complete
+80797454ceb7: Pull complete
+7bf7b88f0919: Pull complete
+Digest: sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+Status: Downloaded newer image for aquasec/trivy:latest
+│ harbor.internal:8443/p4/kafka:b6dc212-sec (alpine 3.24.2)            │ alpine │        0        │
+- '0': Clean (no security findings detected)
+[②] secret
+
+Report Summary
+
+┌───────────────────────────────────────────────────────────┬────────┬─────────┐
+│                          Target                           │  Type  │ Secrets │
+├───────────────────────────────────────────────────────────┼────────┼─────────┤
+│ harbor.internal:8443/p4/kafka:b6dc212-sec (alpine 3.24.2) │ alpine │    -    │
+└───────────────────────────────────────────────────────────┴────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+===== kafka-connect:383e07c-sec
+[③] user=appuser
+[①] 취약점
+│ harbor.internal:8443/p4/kafka-connect:383e07c-sec (alpine 3.24.2)         │ alpine │        0        │
+- '0': Clean (no security findings detected)
+[②] secret
+
+Report Summary
+
+┌───────────────────────────────────────────────────────────────────┬────────┬─────────┐
+│                              Target                               │  Type  │ Secrets │
+├───────────────────────────────────────────────────────────────────┼────────┼─────────┤
+│ harbor.internal:8443/p4/kafka-connect:383e07c-sec (alpine 3.24.2) │ alpine │    -    │
+└───────────────────────────────────────────────────────────────────┴────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+===== haproxy:3.4-alpine-sec
+[③] user=haproxy
+[①] 취약점
+│ harbor.internal:8443/p4/haproxy:3.4-alpine-sec (alpine 3.25.0) │ alpine │        0        │
+- '0': Clean (no security findings detected)
+[②] secret
+
+Report Summary
+
+┌────────────────────────────────────────────────────────────────┬────────┬─────────┐
+│                             Target                             │  Type  │ Secrets │
+├────────────────────────────────────────────────────────────────┼────────┼─────────┤
+│ harbor.internal:8443/p4/haproxy:3.4-alpine-sec (alpine 3.25.0) │ alpine │    -    │
+└────────────────────────────────────────────────────────────────┴────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+===== valkey:v0.1.0-sec
+[③] user=valkey:valkey
+[①] 취약점
+│ harbor.internal:8443/p4/valkey:v0.1.0-sec (alpine 3.24.4) │ alpine │        0        │
+- '0': Clean (no security findings detected)
+[②] secret
+
+Report Summary
+
+┌───────────────────────────────────────────────────────────┬────────┬─────────┐
+│                          Target                           │  Type  │ Secrets │
+├───────────────────────────────────────────────────────────┼────────┼─────────┤
+│ harbor.internal:8443/p4/valkey:v0.1.0-sec (alpine 3.24.4) │ alpine │    -    │
+└───────────────────────────────────────────────────────────┴────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+===== frontend-swarm:v0.3.13-sec
+[③] user=nginx
+[①] 취약점
+│ harbor.internal:8443/p4/frontend-swarm:v0.3.13-sec (alpine 3.24.4) │ alpine │        0        │
+- '0': Clean (no security findings detected)
+[②] secret
+
+Report Summary
+
+┌────────────────────────────────────────────────────────────────────┬────────┬─────────┐
+│                               Target                               │  Type  │ Secrets │
+├────────────────────────────────────────────────────────────────────┼────────┼─────────┤
+│ harbor.internal:8443/p4/frontend-swarm:v0.3.13-sec (alpine 3.24.4) │ alpine │    -    │
+└────────────────────────────────────────────────────────────────────┴────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+===== grafana:12.2.0-sec
+[③] user=472
+[①] 취약점
+│ harbor.internal:8443/p4/grafana:12.2.0-sec (alpine 3.22.1)                       │  alpine  │        0        │
+- '0': Clean (no security findings detected)
+usr/share/grafana/bin/grafana (gobinary)
+Total: 78 (HIGH: 72, CRITICAL: 6)
+│ github.com/getkin/kin-openapi    │ GHSA-r277-6w6q-xmqw │ CRITICAL │          │ v0.132.0                             │ 0.144.0                                                     │ kin-openapi: ValidationHandler.Load() Fail-Open              │
+usr/share/grafana/bin/grafana-cli (gobinary)
+Total: 26 (HIGH: 25, CRITICAL: 1)
+usr/share/grafana/bin/grafana-server (gobinary)
+Total: 26 (HIGH: 25, CRITICAL: 1)
+[②] secret
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────────────────────────────┬──────────┬─────────┐
+│                                      Target                                      │   Type   │ Secrets │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ harbor.internal:8443/p4/grafana:12.2.0-sec (alpine 3.22.1)                       │  alpine  │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/share/grafana/public/app/plugins/datasource/azuremonitor/package.json        │ node-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/share/grafana/public/app/plugins/datasource/cloud-monitoring/package.json    │ node-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/share/grafana/public/app/plugins/datasource/grafana-postgresql-datasource/p- │ node-pkg │    -    │
+│ ackage.json                                                                      │          │         │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/share/grafana/public/app/plugins/datasource/grafana-pyroscope-datasource/pa- │ node-pkg │    -    │
+│ ckage.json                                                                       │          │         │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/share/grafana/public/app/plugins/datasource/grafana-testdata-datasource/pac- │ node-pkg │    -    │
+│ kage.json                                                                        │          │         │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/share/grafana/public/app/plugins/datasource/jaeger/package.json              │ node-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/share/grafana/public/app/plugins/datasource/loki/package.json                │ node-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/share/grafana/public/app/plugins/datasource/mssql/package.json               │ node-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/share/grafana/public/app/plugins/datasource/mysql/package.json               │ node-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/share/grafana/public/app/plugins/datasource/parca/package.json               │ node-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/share/grafana/public/app/plugins/datasource/tempo/package.json               │ node-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/share/grafana/public/app/plugins/datasource/zipkin/package.json              │ node-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/share/grafana/bin/grafana                                                    │ gobinary │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/share/grafana/bin/grafana-cli                                                │ gobinary │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/share/grafana/bin/grafana-server                                             │ gobinary │    -    │
+└──────────────────────────────────────────────────────────────────────────────────┴──────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+===== docker-events:27-sec
+[③] user=
+[①] 취약점
+│ harbor.internal:8443/p4/docker-events:27-sec (alpine 3.21.3) │  alpine  │        0        │
+- '0': Clean (no security findings detected)
+usr/local/bin/docker (gobinary)
+Total: 26 (HIGH: 25, CRITICAL: 1)
+usr/local/libexec/docker/cli-plugins/docker-buildx (gobinary)
+Total: 63 (HIGH: 61, CRITICAL: 2)
+usr/local/libexec/docker/cli-plugins/docker-compose (gobinary)
+Total: 63 (HIGH: 61, CRITICAL: 2)
+[②] secret
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────────┬──────────┬─────────┐
+│                            Target                            │   Type   │ Secrets │
+├──────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ harbor.internal:8443/p4/docker-events:27-sec (alpine 3.21.3) │  alpine  │    -    │
+├──────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/local/bin/docker                                         │ gobinary │    -    │
+├──────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/local/libexec/docker/cli-plugins/docker-buildx           │ gobinary │    -    │
+├──────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/local/libexec/docker/cli-plugins/docker-compose          │ gobinary │    -    │
+└──────────────────────────────────────────────────────────────┴──────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+===== alloy:v1.10.0-sec
+[③] user=
+[①] 취약점
+│ harbor.internal:8443/p4/alloy:v1.10.0-sec (ubuntu 24.04) │  ubuntu  │        0        │
+- '0': Clean (no security findings detected)
+usr/bin/alloy (gobinary)
+Total: 77 (HIGH: 75, CRITICAL: 2)
+[②] secret
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────┬──────────┬─────────┐
+│                          Target                          │   Type   │ Secrets │
+├──────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ harbor.internal:8443/p4/alloy:v1.10.0-sec (ubuntu 24.04) │  ubuntu  │    -    │
+├──────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/bin/alloy                                            │ gobinary │    -    │
+└──────────────────────────────────────────────────────────┴──────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+===== monstache:b6dc212-sec
+[③] user=65534:65534
+[①] 취약점
+│ harbor.internal:8443/p4/monstache:b6dc212-sec (alpine 3.21.3) │  alpine  │        0        │
+- '0': Clean (no security findings detected)
+bin/monstache (gobinary)
+Total: 42 (HIGH: 41, CRITICAL: 1)
+[②] secret
+
+Report Summary
+
+┌───────────────────────────────────────────────────────────────┬──────────┬─────────┐
+│                            Target                             │   Type   │ Secrets │
+├───────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ harbor.internal:8443/p4/monstache:b6dc212-sec (alpine 3.21.3) │  alpine  │    -    │
+├───────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ bin/monstache                                                 │ gobinary │    -    │
+└───────────────────────────────────────────────────────────────┴──────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+===== mongo:b6dc212-sec
+[③] user=mongodb
+[①] 취약점
+│ harbor.internal:8443/p4/mongo:b6dc212-sec (ubuntu 24.04) │  ubuntu  │        0        │
+- '0': Clean (no security findings detected)
+Node.js (node-pkg)
+Total: 3 (HIGH: 3, CRITICAL: 0)
+│ js-yaml (package.json) │ CVE-2026-59869      │ HIGH     │ fixed  │ 3.13.1            │ 3.15.0, 4.3.0 │ js-yaml: js-yaml: Denial of Service via crafted YAML         │
+│                        │ GHSA-5p4m-2wfm-xmqj │          │        │                   │ 4.3.1, 3.15.1 │ JS-YAML: Quadratic CPU consumption in !!omap resolution (3.x │
+usr/bin/bsondump (gobinary)
+Total: 1 (HIGH: 1, CRITICAL: 0)
+usr/bin/mongodump (gobinary)
+Total: 1 (HIGH: 1, CRITICAL: 0)
+usr/bin/mongoexport (gobinary)
+Total: 1 (HIGH: 1, CRITICAL: 0)
+usr/bin/mongofiles (gobinary)
+Total: 1 (HIGH: 1, CRITICAL: 0)
+usr/bin/mongoimport (gobinary)
+Total: 1 (HIGH: 1, CRITICAL: 0)
+usr/bin/mongorestore (gobinary)
+Total: 1 (HIGH: 1, CRITICAL: 0)
+usr/bin/mongostat (gobinary)
+Total: 1 (HIGH: 1, CRITICAL: 0)
+usr/bin/mongotop (gobinary)
+Total: 1 (HIGH: 1, CRITICAL: 0)
+usr/local/bin/gosu (gobinary)
+Total: 26 (HIGH: 25, CRITICAL: 1)
+[②] secret
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────┬──────────┬─────────┐
+│                          Target                          │   Type   │ Secrets │
+├──────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ harbor.internal:8443/p4/mongo:b6dc212-sec (ubuntu 24.04) │  ubuntu  │    -    │
+├──────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ opt/js-yaml/package.json                                 │ node-pkg │    -    │
+├──────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/bin/bsondump                                         │ gobinary │    -    │
+├──────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/bin/mongodump                                        │ gobinary │    -    │
+├──────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/bin/mongoexport                                      │ gobinary │    -    │
+├──────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/bin/mongofiles                                       │ gobinary │    -    │
+├──────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/bin/mongoimport                                      │ gobinary │    -    │
+├──────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/bin/mongorestore                                     │ gobinary │    -    │
+├──────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/bin/mongostat                                        │ gobinary │    -    │
+├──────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/bin/mongotop                                         │ gobinary │    -    │
+├──────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/local/bin/gosu                                       │ gobinary │    -    │
+└──────────────────────────────────────────────────────────┴──────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+===== mariadb:e789f30-sec
+[③] user=mysql
+[①] 취약점
+│ harbor.internal:8443/p4/mariadb:e789f30-sec (ubuntu 24.04) │  ubuntu  │        0        │
+- '0': Clean (no security findings detected)
+usr/local/bin/gosu (gobinary)
+Total: 26 (HIGH: 25, CRITICAL: 1)
+[②] secret
+
+Report Summary
+
+┌────────────────────────────────────────────────────────────┬──────────┬─────────┐
+│                           Target                           │   Type   │ Secrets │
+├────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ harbor.internal:8443/p4/mariadb:e789f30-sec (ubuntu 24.04) │  ubuntu  │    -    │
+├────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/local/bin/gosu                                         │ gobinary │    -    │
+└────────────────────────────────────────────────────────────┴──────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+===== cadvisor:v0.60.6-sec
+[③] user=
+[①] 취약점
+│ harbor.internal:8443/p4/cadvisor:v0.60.6-sec (alpine 3.23.6) │  alpine  │        0        │
+- '0': Clean (no security findings detected)
+usr/bin/cadvisor (gobinary)
+Total: 13 (HIGH: 13, CRITICAL: 0)
+[②] secret
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────────┬──────────┬─────────┐
+│                            Target                            │   Type   │ Secrets │
+├──────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ harbor.internal:8443/p4/cadvisor:v0.60.6-sec (alpine 3.23.6) │  alpine  │    -    │
+├──────────────────────────────────────────────────────────────┼──────────┼─────────┤
+│ usr/bin/cadvisor                                             │ gobinary │    -    │
+└──────────────────────────────────────────────────────────────┴──────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+===== elasticsearch:9b7546c-sec
+[③] user=1000:0
+[①] 취약점
+│ harbor.internal:8443/p4/elasticsearch:9b7546c-sec (ubuntu 24.04)                 │ ubuntu │        0        │
+- '0': Clean (no security findings detected)
+Java (jar)
+Total: 6 (HIGH: 6, CRITICAL: 0)
+│ com.google.guava:guava (guava-32.0.1-jre.jar)                │ CVE-2026-102554 │ HIGH     │ fixed  │ 32.0.1-jre        │ 33.7.2-android │ com.google.guava/guava: Google Guava: Denial of Service via  │
+│ nitizer (owasp-java-html-sanitizer-20211018.2.jar)           │                 │          │        │                   │                │ nitizer: OWASP Java HTML Sanitizer vulnerable to XSS         │
+[②] secret
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────────────┬────────┬─────────┐
+│                              Target                              │  Type  │ Secrets │
+├──────────────────────────────────────────────────────────────────┼────────┼─────────┤
+│ harbor.internal:8443/p4/elasticsearch:9b7546c-sec (ubuntu 24.04) │ ubuntu │    -    │
+└──────────────────────────────────────────────────────────────────┴────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+===== be-user:v0.4.7-sec
+[③] user=app
+[①] 취약점
+│ harbor.internal:8443/p4/be-user:v0.4.7-sec (debian 13.8)                         │   debian   │       47        │
+- '0': Clean (no security findings detected)
+harbor.internal:8443/p4/be-user:v0.4.7-sec (debian 13.8)
+Total: 47 (HIGH: 47, CRITICAL: 0)
+[②] secret
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────────────────────────────┬────────────┬─────────┐
+│                                      Target                                      │    Type    │ Secrets │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ harbor.internal:8443/p4/be-user:v0.4.7-sec (debian 13.8)                         │   debian   │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/aiomysql-0.3.2.dist-info/METADATA         │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/annotated_doc-0.0.7.dist-info/METADATA    │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/annotated_types-0.8.0.dist-info/METADATA  │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/anyio-4.16.0.dist-info/METADATA           │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/argon2_cffi-25.1.0.dist-info/METADATA     │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/argon2_cffi_bindings-26.2.0.dist-info/ME- │ python-pkg │    -    │
+│ TADATA                                                                           │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/asgiref-3.13.0.dist-info/METADATA         │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/certifi-2026.11.20.dist-info/METADATA     │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/cffi-2.1.1.dist-info/METADATA             │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/charset_normalizer-3.5.3.dist-info/METAD- │ python-pkg │    -    │
+│ ATA                                                                              │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/click-8.5.1.dist-info/METADATA            │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/dnspython-2.9.2.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/email_validator-2.4.0.dist-info/METADATA  │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/fastapi-0.165.2.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/googleapis_common_protos-1.76.0.dist-inf- │ python-pkg │    -    │
+│ o/METADATA                                                                       │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/greenlet-3.5.6.dist-info/METADATA         │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/grpcio-1.86.1.dist-info/METADATA          │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/h11-0.16.0.dist-info/METADATA             │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/httptools-0.9.0.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/idna-3.22.dist-info/METADATA              │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_api-1.46.1.dist-info/METAD- │ python-pkg │    -    │
+│ ATA                                                                              │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_distro-0.67b1.dist-info/ME- │ python-pkg │    -    │
+│ TADATA                                                                           │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_http_transport-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_otlp-1.46.1.dist-- │ python-pkg │    -    │
+│ info/METADATA                                                                    │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_otlp_common-0.67b- │ python-pkg │    -    │
+│ 1.dist-info/METADATA                                                             │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_otlp_proto_common- │ python-pkg │    -    │
+│ -1.46.1.dist-info/METADATA                                                       │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_otlp_proto_grpc-1- │ python-pkg │    -    │
+│ .46.1.dist-info/METADATA                                                         │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_otlp_proto_http-1- │ python-pkg │    -    │
+│ .46.1.dist-info/METADATA                                                         │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation-0.67b1.dis- │ python-pkg │    -    │
+│ t-info/METADATA                                                                  │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_asgi-0.67b- │ python-pkg │    -    │
+│ 1.dist-info/METADATA                                                             │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_asyncio-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_click-0.67- │ python-pkg │    -    │
+│ b1.dist-info/METADATA                                                            │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_dbapi-0.67- │ python-pkg │    -    │
+│ b1.dist-info/METADATA                                                            │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_exceptions- │ python-pkg │    -    │
+│ -0.67b1.dist-info/METADATA                                                       │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_fastapi-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_grpc-0.67b- │ python-pkg │    -    │
+│ 1.dist-info/METADATA                                                             │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_logging-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_pymysql-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_requests-0- │ python-pkg │    -    │
+│ .67b1.dist-info/METADATA                                                         │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_sqlalchemy- │ python-pkg │    -    │
+│ -0.67b1.dist-info/METADATA                                                       │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_sqlite3-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_starlette-- │ python-pkg │    -    │
+│ 0.67b1.dist-info/METADATA                                                        │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_threading-- │ python-pkg │    -    │
+│ 0.67b1.dist-info/METADATA                                                        │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_tortoiseor- │ python-pkg │    -    │
+│ m-0.67b1.dist-info/METADATA                                                      │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_urllib-0.6- │ python-pkg │    -    │
+│ 7b1.dist-info/METADATA                                                           │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_urllib3-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_wsgi-0.67b- │ python-pkg │    -    │
+│ 1.dist-info/METADATA                                                             │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_proto-1.46.1.dist-info/MET- │ python-pkg │    -    │
+│ ADATA                                                                            │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_sdk-1.46.1.dist-info/METAD- │ python-pkg │    -    │
+│ ATA                                                                              │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_semantic_conventions-0.67b- │ python-pkg │    -    │
+│ 1.dist-info/METADATA                                                             │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_util_http-0.67b1.dist-info- │ python-pkg │    -    │
+│ /METADATA                                                                        │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/packaging-26.4.dist-info/METADATA         │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pip-25.0.1.dist-info/METADATA             │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/prometheus_client-0.26.0.dist-info/METAD- │ python-pkg │    -    │
+│ ATA                                                                              │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/protobuf-7.37.0.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pycparser-3.12.dist-info/METADATA         │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pydantic-2.14.4.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pydantic_core-2.50.5.dist-info/METADATA   │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pyjwt-2.15.1.dist-info/METADATA           │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pymysql-1.2.4.dist-info/METADATA          │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/python_dotenv-1.2.4.dist-info/METADATA    │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pyyaml-6.0.5.dist-info/METADATA           │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/requests-2.34.2.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/sqlalchemy-2.1.10.dist-info/METADATA      │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/starlette-1.10.0.dist-info/METADATA       │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/typing_extensions-4.16.0.dist-info/METAD- │ python-pkg │    -    │
+│ ATA                                                                              │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/typing_inspection-0.4.5.dist-info/METADA- │ python-pkg │    -    │
+│ TA                                                                               │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/urllib3-2.8.0.dist-info/METADATA          │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/uvicorn-0.56.0.dist-info/METADATA         │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/uvloop-0.24.0.dist-info/METADATA          │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/valkey-6.2.0.dist-info/METADATA           │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/watchfiles-1.3.0.dist-info/METADATA       │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/websockets-17.4.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/wrapt-2.5.2.dist-info/METADATA            │ python-pkg │    -    │
+└──────────────────────────────────────────────────────────────────────────────────┴────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+===== be-search:v0.4.2-sec
+[③] user=app
+[①] 취약점
+│ harbor.internal:8443/p4/be-search:v0.4.2-sec (debian 13.8)                       │   debian   │       47        │
+- '0': Clean (no security findings detected)
+harbor.internal:8443/p4/be-search:v0.4.2-sec (debian 13.8)
+Total: 47 (HIGH: 47, CRITICAL: 0)
+[②] secret
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────────────────────────────┬────────────┬─────────┐
+│                                      Target                                      │    Type    │ Secrets │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ harbor.internal:8443/p4/be-search:v0.4.2-sec (debian 13.8)                       │   debian   │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/aiohappyeyeballs-2.7.1.dist-info/METADATA │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/aiohttp-3.14.5.dist-info/METADATA         │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/aiosignal-1.4.0.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/annotated_doc-0.0.7.dist-info/METADATA    │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/annotated_types-0.8.0.dist-info/METADATA  │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/anyio-4.16.0.dist-info/METADATA           │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/asgiref-3.13.0.dist-info/METADATA         │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/attrs-26.1.0.dist-info/METADATA           │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/certifi-2026.11.20.dist-info/METADATA     │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/charset_normalizer-3.5.3.dist-info/METAD- │ python-pkg │    -    │
+│ ATA                                                                              │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/click-8.5.1.dist-info/METADATA            │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/elastic_transport-8.19.1.dist-info/METAD- │ python-pkg │    -    │
+│ ATA                                                                              │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/elasticsearch-8.19.3.dist-info/METADATA   │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/fastapi-0.165.2.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/frozenlist-1.8.0.dist-info/METADATA       │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/googleapis_common_protos-1.76.0.dist-inf- │ python-pkg │    -    │
+│ o/METADATA                                                                       │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/grpcio-1.86.1.dist-info/METADATA          │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/h11-0.16.0.dist-info/METADATA             │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/httptools-0.9.0.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/idna-3.22.dist-info/METADATA              │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/multidict-7.2.1.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_api-1.46.1.dist-info/METAD- │ python-pkg │    -    │
+│ ATA                                                                              │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_distro-0.67b1.dist-info/ME- │ python-pkg │    -    │
+│ TADATA                                                                           │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_http_transport-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_otlp-1.46.1.dist-- │ python-pkg │    -    │
+│ info/METADATA                                                                    │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_otlp_common-0.67b- │ python-pkg │    -    │
+│ 1.dist-info/METADATA                                                             │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_otlp_proto_common- │ python-pkg │    -    │
+│ -1.46.1.dist-info/METADATA                                                       │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_otlp_proto_grpc-1- │ python-pkg │    -    │
+│ .46.1.dist-info/METADATA                                                         │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_otlp_proto_http-1- │ python-pkg │    -    │
+│ .46.1.dist-info/METADATA                                                         │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation-0.67b1.dis- │ python-pkg │    -    │
+│ t-info/METADATA                                                                  │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_aiohttp_cl- │ python-pkg │    -    │
+│ ient-0.67b1.dist-info/METADATA                                                   │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_aiohttp_se- │ python-pkg │    -    │
+│ rver-0.67b1.dist-info/METADATA                                                   │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_asgi-0.67b- │ python-pkg │    -    │
+│ 1.dist-info/METADATA                                                             │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_asyncio-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_click-0.67- │ python-pkg │    -    │
+│ b1.dist-info/METADATA                                                            │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_dbapi-0.67- │ python-pkg │    -    │
+│ b1.dist-info/METADATA                                                            │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_exceptions- │ python-pkg │    -    │
+│ -0.67b1.dist-info/METADATA                                                       │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_fastapi-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_grpc-0.67b- │ python-pkg │    -    │
+│ 1.dist-info/METADATA                                                             │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_logging-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_requests-0- │ python-pkg │    -    │
+│ .67b1.dist-info/METADATA                                                         │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_sqlite3-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_starlette-- │ python-pkg │    -    │
+│ 0.67b1.dist-info/METADATA                                                        │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_threading-- │ python-pkg │    -    │
+│ 0.67b1.dist-info/METADATA                                                        │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_tortoiseor- │ python-pkg │    -    │
+│ m-0.67b1.dist-info/METADATA                                                      │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_urllib-0.6- │ python-pkg │    -    │
+│ 7b1.dist-info/METADATA                                                           │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_urllib3-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_wsgi-0.67b- │ python-pkg │    -    │
+│ 1.dist-info/METADATA                                                             │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_proto-1.46.1.dist-info/MET- │ python-pkg │    -    │
+│ ADATA                                                                            │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_sdk-1.46.1.dist-info/METAD- │ python-pkg │    -    │
+│ ATA                                                                              │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_semantic_conventions-0.67b- │ python-pkg │    -    │
+│ 1.dist-info/METADATA                                                             │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_util_http-0.67b1.dist-info- │ python-pkg │    -    │
+│ /METADATA                                                                        │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/packaging-26.4.dist-info/METADATA         │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pip-25.0.1.dist-info/METADATA             │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/prometheus_client-0.26.0.dist-info/METAD- │ python-pkg │    -    │
+│ ATA                                                                              │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/propcache-0.5.4.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/protobuf-7.37.0.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pydantic-2.14.4.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pydantic_core-2.50.5.dist-info/METADATA   │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/python_dateutil-4.0.0.dist-info/METADATA  │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/python_dotenv-1.2.4.dist-info/METADATA    │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pyyaml-6.0.5.dist-info/METADATA           │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/requests-2.34.2.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/starlette-1.10.0.dist-info/METADATA       │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/typing_extensions-4.16.0.dist-info/METAD- │ python-pkg │    -    │
+│ ATA                                                                              │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/typing_inspection-0.4.5.dist-info/METADA- │ python-pkg │    -    │
+│ TA                                                                               │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/tzdata-2026.6.dist-info/METADATA          │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/urllib3-2.8.0.dist-info/METADATA          │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/uvicorn-0.56.0.dist-info/METADATA         │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/uvloop-0.24.0.dist-info/METADATA          │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/valkey-6.2.0.dist-info/METADATA           │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/watchfiles-1.3.0.dist-info/METADATA       │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/websockets-17.4.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/wrapt-2.5.2.dist-info/METADATA            │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/yarl-1.25.1.dist-info/METADATA            │ python-pkg │    -    │
+└──────────────────────────────────────────────────────────────────────────────────┴────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+===== be-content:v0.5.1-sec
+[③] user=app
+[①] 취약점
+│ harbor.internal:8443/p4/be-content:v0.5.1-sec (debian 13.8)                      │   debian   │       47        │
+- '0': Clean (no security findings detected)
+harbor.internal:8443/p4/be-content:v0.5.1-sec (debian 13.8)
+Total: 47 (HIGH: 47, CRITICAL: 0)
+[②] secret
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────────────────────────────┬────────────┬─────────┐
+│                                      Target                                      │    Type    │ Secrets │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ harbor.internal:8443/p4/be-content:v0.5.1-sec (debian 13.8)                      │   debian   │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/aiomysql-0.3.2.dist-info/METADATA         │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/annotated_doc-0.0.7.dist-info/METADATA    │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/annotated_types-0.8.0.dist-info/METADATA  │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/anyio-4.16.0.dist-info/METADATA           │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/asgiref-3.13.0.dist-info/METADATA         │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/certifi-2026.11.20.dist-info/METADATA     │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/charset_normalizer-3.5.3.dist-info/METAD- │ python-pkg │    -    │
+│ ATA                                                                              │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/click-8.5.1.dist-info/METADATA            │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/dnspython-2.9.2.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/fastapi-0.165.2.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/googleapis_common_protos-1.76.0.dist-inf- │ python-pkg │    -    │
+│ o/METADATA                                                                       │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/greenlet-3.5.6.dist-info/METADATA         │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/grpcio-1.86.1.dist-info/METADATA          │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/h11-0.16.0.dist-info/METADATA             │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/httptools-0.9.0.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/idna-3.22.dist-info/METADATA              │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_api-1.46.1.dist-info/METAD- │ python-pkg │    -    │
+│ ATA                                                                              │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_distro-0.67b1.dist-info/ME- │ python-pkg │    -    │
+│ TADATA                                                                           │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_http_transport-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_otlp-1.46.1.dist-- │ python-pkg │    -    │
+│ info/METADATA                                                                    │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_otlp_common-0.67b- │ python-pkg │    -    │
+│ 1.dist-info/METADATA                                                             │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_otlp_proto_common- │ python-pkg │    -    │
+│ -1.46.1.dist-info/METADATA                                                       │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_otlp_proto_grpc-1- │ python-pkg │    -    │
+│ .46.1.dist-info/METADATA                                                         │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_exporter_otlp_proto_http-1- │ python-pkg │    -    │
+│ .46.1.dist-info/METADATA                                                         │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation-0.67b1.dis- │ python-pkg │    -    │
+│ t-info/METADATA                                                                  │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_asgi-0.67b- │ python-pkg │    -    │
+│ 1.dist-info/METADATA                                                             │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_asyncio-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_click-0.67- │ python-pkg │    -    │
+│ b1.dist-info/METADATA                                                            │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_dbapi-0.67- │ python-pkg │    -    │
+│ b1.dist-info/METADATA                                                            │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_exceptions- │ python-pkg │    -    │
+│ -0.67b1.dist-info/METADATA                                                       │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_fastapi-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_grpc-0.67b- │ python-pkg │    -    │
+│ 1.dist-info/METADATA                                                             │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_logging-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_pymongo-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_pymysql-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_requests-0- │ python-pkg │    -    │
+│ .67b1.dist-info/METADATA                                                         │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_sqlalchemy- │ python-pkg │    -    │
+│ -0.67b1.dist-info/METADATA                                                       │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_sqlite3-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_starlette-- │ python-pkg │    -    │
+│ 0.67b1.dist-info/METADATA                                                        │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_threading-- │ python-pkg │    -    │
+│ 0.67b1.dist-info/METADATA                                                        │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_tortoiseor- │ python-pkg │    -    │
+│ m-0.67b1.dist-info/METADATA                                                      │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_urllib-0.6- │ python-pkg │    -    │
+│ 7b1.dist-info/METADATA                                                           │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_urllib3-0.- │ python-pkg │    -    │
+│ 67b1.dist-info/METADATA                                                          │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_instrumentation_wsgi-0.67b- │ python-pkg │    -    │
+│ 1.dist-info/METADATA                                                             │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_proto-1.46.1.dist-info/MET- │ python-pkg │    -    │
+│ ADATA                                                                            │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_sdk-1.46.1.dist-info/METAD- │ python-pkg │    -    │
+│ ATA                                                                              │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_semantic_conventions-0.67b- │ python-pkg │    -    │
+│ 1.dist-info/METADATA                                                             │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/opentelemetry_util_http-0.67b1.dist-info- │ python-pkg │    -    │
+│ /METADATA                                                                        │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/packaging-26.4.dist-info/METADATA         │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pip-25.0.1.dist-info/METADATA             │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/prometheus_client-0.26.0.dist-info/METAD- │ python-pkg │    -    │
+│ ATA                                                                              │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/protobuf-7.37.0.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pydantic-2.14.4.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pydantic_core-2.50.5.dist-info/METADATA   │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pymongo-4.20.2.dist-info/METADATA         │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pymysql-1.2.4.dist-info/METADATA          │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/python_dotenv-1.2.4.dist-info/METADATA    │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pyyaml-6.0.5.dist-info/METADATA           │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/requests-2.34.2.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/sqlalchemy-2.1.10.dist-info/METADATA      │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/starlette-1.10.0.dist-info/METADATA       │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/typing_extensions-4.16.0.dist-info/METAD- │ python-pkg │    -    │
+│ ATA                                                                              │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/typing_inspection-0.4.5.dist-info/METADA- │ python-pkg │    -    │
+│ TA                                                                               │            │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/urllib3-2.8.0.dist-info/METADATA          │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/uvicorn-0.56.0.dist-info/METADATA         │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/uvloop-0.24.0.dist-info/METADATA          │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/valkey-6.2.0.dist-info/METADATA           │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/watchfiles-1.3.0.dist-info/METADATA       │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/websockets-17.4.dist-info/METADATA        │ python-pkg │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/wrapt-2.5.2.dist-info/METADATA            │ python-pkg │    -    │
+└──────────────────────────────────────────────────────────────────────────────────┴────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+

@@ -1,0 +1,42 @@
+# SceneSpot 스웜 정제기(refiner) 1회 실행 — Mongo 원본(scenespot_raw) → MariaDB + Mongo 검색용(scenespot_search)
+# 배포(manager 에서만): docker stack deploy -c job-refiner.yml --with-registry-auth job-refiner
+#   deploy.mode: replicated-job → 배포하는 순간 한 번 실행되고 끝난다 (다시 돌리려면 스택을 지우고 다시 배포)
+#     docker stack rm job-refiner   (끝난 job 을 정리한다)
+#
+# 실행 전: MariaDB master 가 17216 건인지 확인하고, location·content_location 백업을 남겨 둔다.
+# 이 정제기(75b6929)는 kcisa 장소가 kofa/poi·기존 장소와 겹치면 새 행을 만들지 않고 붙인다.
+# 옛 태그(383e07c, 39d87eb)로 돌리면 정리한 중복이 되살아난다.
+#
+# 필요한 secret (이미 있음): mongo_root_uri_v1 (data-app-stack.yml 머리말 참고), mariadb_password_v1 (app 계정)
+# 이 일은 MariaDB master(별칭 mariadb)에 쓴다. 끝난 뒤 검색용 문서 중 MariaDB 에 없는 것은 정제기가 직접 지운다.
+
+x-logging: &default-logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+secrets:
+  mongo_root_uri_v1:   { external: true }
+  mariadb_password_v1: { external: true }
+
+networks:
+  backend: { external: true }
+
+services:
+  refiner:
+    image: harbor.internal:8443/p4/refiner:1673f06
+    environment:
+      TZ: Asia/Seoul
+      MARIADB_HOST: maxscale
+      MARIADB_DATABASE: scenespot
+      MARIADB_USER: app
+      MARIADB_PASSWORD_FILE: /run/secrets/mariadb_password_v1
+      MONGO_URI_FILE: /run/secrets/mongo_root_uri_v1
+    secrets: [mongo_root_uri_v1, mariadb_password_v1]
+    networks: [backend]
+    deploy:
+      mode: replicated-job
+      restart_policy: { condition: none }
+      placement:
+        constraints: [node.labels.role == data]
+      resources: { limits: { memory: 1g } }               # 256m 이면 OOM (2026-12-11 확인)
+    logging: *default-logging

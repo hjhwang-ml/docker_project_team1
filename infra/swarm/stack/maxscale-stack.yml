@@ -1,0 +1,26 @@
+# MariaDB 자동 승격(MaxScale) — 기존 db 스택과 분리한 별도 스택
+# 배포(manager 에서만): docker stack deploy -c maxscale-stack.yml maxscale   (secret maxscale_cnf_v2 가 먼저 있어야 함. 이미지는 Docker Hub 공식이라 레지스트리 인증 불필요)
+# 설정 전체(계정 비밀번호 포함)는 swarm secret maxscale_cnf_v2 로 주입한다.
+# 쓰기 리스너 3306(master), 읽기 리스너 4007(slave). 관리 API는 컨테이너 안(localhost)에서만.
+version: "3.8"
+services:
+  proxy:
+    image: mariadb/maxscale:24.02
+    networks:
+      backend:
+        aliases: [maxscale]
+    secrets:
+      - source: maxscale_cnf_v2
+        target: /etc/maxscale.cnf
+        mode: 0444
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.hostname == worker4]
+      resources:
+        limits: { cpus: "0.5", memory: 256M }
+      restart_policy: { condition: any }
+networks:
+  backend: { external: true }
+secrets:
+  maxscale_cnf_v2: { external: true }

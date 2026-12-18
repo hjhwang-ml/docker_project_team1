@@ -1,7 +1,7 @@
 // SceneSpot 화면 (예상 UI 시안 ui1~ui3 기준). 빌드 도구 없이 바로 서빙하는 바닐라 JS(ES 모듈).
 // 근거: 프론트는 Nginx 정적 서빙이라 Node 빌드 단계가 없으면 이미지·파이프라인이 단순해진다.
-import { api, ApiError } from './api.js?v=0.3.2';
-import { createSpotMap, distanceM, kakaoKey, kakaoRouteUrl, showRoadview } from './map.js?v=0.3.2';
+import { api, ApiError } from './api.js?v=0.3.5';
+import { createSpotMap, distanceM, kakaoKey, kakaoRouteUrl, showRoadview } from './map.js?v=0.3.5';
 
 // ---- 작은 도구들 ---------------------------------------------------------
 // API 값은 전부 이스케이프해서 넣는다(XSS 방지). raw()로 감싼 것만 HTML로 들어간다.
@@ -42,7 +42,8 @@ async function refreshUser() {
     : html`<a href="/login" data-link class="pill">로그인</a>`);
 }
 
-const typeLabel = (t) => ({ movie: '영화', tv: '드라마' }[t] || t || '');
+// 작품 종류: 우리 DB는 movie·drama·show 3가지 (tv 는 예전 샘플 데이터용으로 남겨 둠)
+const typeLabel = (t) => ({ movie: '영화', drama: '드라마', show: '예능', tv: '드라마' }[t] || t || '');
 const year = (d) => (d ? String(d).slice(0, 4) : '');
 const epText = (eps) => (eps && eps.length ? `${eps.join('·')}회` : '');
 const fmtDist = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${Math.round(m)}m`);
@@ -334,7 +335,7 @@ async function mapView(params) {
     const list = visible();
     put($('#cards'), list.length ? html`${list.map((p) => html`
       <li><button type="button" class="pcard ${p.id === selectedId ? 'on' : ''}" data-id="${p.id}">
-        ${p.image_url ? html`<img src="${p.image_url}" alt="" class="thumb">` : html`<span class="thumb ph">스틸컷</span>`}
+        ${p.image_url ? html`<img src="${p.image_url}" alt="" class="thumb">` : ''}
         <span class="pcard-body">
           <strong>${p.name}</strong>
           <small>${[p.category, epText(p.episodes)].filter(Boolean).join(' · ')}</small>
@@ -371,7 +372,7 @@ async function mapView(params) {
     others = others.filter((o) => o.id !== l.id).map((o) => ({ ...o, d: distanceM(l, o) })).sort((a, b) => a.d - b.d).slice(0, 5);
 
     put(panel, html`
-      <div id="roadview" class="roadview">${l.image_url ? html`<img src="${l.image_url}" alt="${l.name}">` : html`<span>로드뷰</span>`}</div>
+      <div id="roadview" class="roadview" ${kakaoKey() || l.image_url ? '' : 'hidden'}>${l.image_url ? html`<img src="${l.image_url}" alt="${l.name}">` : html`<span class="muted small">로드뷰 불러오는 중…</span>`}</div>
       <h2>${l.name}</h2>
       <p class="tags">
         ${l.category ? html`<span class="tag tag-accent">${l.category}</span>` : ''}
@@ -390,7 +391,7 @@ async function mapView(params) {
         <ul class="others">${others.map((o) => html`<li><button type="button" class="link-btn" data-id="${o.id}">
           ${o.name}${o.scene ? ` · ${o.scene}` : ''} · ${fmtDist(o.d)}</button></li>`)}</ul>` : ''}`);
 
-    if (kakaoKey()) showRoadview($('#roadview'), l.lat, l.lng).catch(() => {});
+    if (kakaoKey() && !l.image_url) showRoadview($('#roadview'), l.lat, l.lng).catch(() => { $('#roadview').hidden = true; });
     $$('.others button', panel).forEach((b) => { b.onclick = () => (points.some((p) => p.id === b.dataset.id) ? pick(b.dataset.id) : go(`/map?loc=${enc(b.dataset.id)}`)); });
     $('#fav-btn').onclick = (ev) => toggleFav(ev.currentTarget, l.id);
     $('#visit-btn').onclick = () => visit(l.id);
@@ -481,17 +482,52 @@ async function loginView(params) {
         <label>이메일 <input name="email" type="email" required autocomplete="email"></label>
         <label>비밀번호 <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="current-password"></label>
         <label class="only-signup" hidden>닉네임 <input name="nickname" minlength="2" maxlength="20"></label>
+        <fieldset class="only-signup prefs" hidden>
+          <legend>좋아하는 장르 <b class="req">필수</b> <small class="muted">1~5개</small></legend>
+          <div id="genre-chips" class="chips"><span class="muted small">불러오는 중…</span></div>
+        </fieldset>
+        <fieldset class="only-signup prefs" hidden>
+          <legend>구독 중인 OTT <small class="muted">선택</small></legend>
+          <div id="ott-chips" class="chips"></div>
+        </fieldset>
         <button class="btn-dark" type="submit">로그인</button>
         <p class="muted small">로그인하지 않아도 검색·지도·상세는 모두 이용할 수 있어요. 찜·추천·방문 인증만 로그인이 필요합니다.</p>
       </form>
     </section>`);
   let mode = 'login';
   const form = $('#auth-form');
+  const picked = { genre: new Set(), ott: new Set() };
+  let optionsLoaded = false;
+  const MAX_GENRES = 5;
+  // 칩 클릭으로 선택/해제 (장르는 최대 5개)
+  function drawChips(box, items, set, max) {
+    put(box, html`${items.map((o) => html`<button type="button" class="chip ${set.has(o.id) ? 'on' : ''}" data-id="${o.id}" aria-pressed="${set.has(o.id)}">${o.name}</button>`)}`);
+    $$('button', box).forEach((b) => {
+      b.onclick = () => {
+        const id = Number(b.dataset.id);
+        if (set.has(id)) set.delete(id);
+        else if (max && set.size >= max) return toast(`장르는 ${max}개까지 고를 수 있어요`);
+        else set.add(id);
+        b.classList.toggle('on', set.has(id));
+        b.setAttribute('aria-pressed', set.has(id));
+      };
+    });
+  }
+  async function loadOptions() {
+    if (optionsLoaded) return;
+    try {
+      const o = await api.signupOptions();
+      drawChips($('#genre-chips'), o.genres, picked.genre, MAX_GENRES);
+      drawChips($('#ott-chips'), o.otts, picked.ott, 0);
+      optionsLoaded = true;
+    } catch (e) { put($('#genre-chips'), errorBox(e)); }
+  }
   $$('[data-tab]').forEach((b) => {
     b.onclick = () => {
       mode = b.dataset.tab;
       $$('[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
-      $('.only-signup', form).hidden = mode !== 'signup';
+      $$('.only-signup', form).forEach((x) => { x.hidden = mode !== 'signup'; });
+      if (mode === 'signup') loadOptions();
       form.nickname.required = mode === 'signup';
       form.password.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
       $('button[type=submit]', form).textContent = mode === 'signup' ? '가입하기' : '로그인';
@@ -501,7 +537,10 @@ async function loginView(params) {
     ev.preventDefault();
     const f = new FormData(form);
     try {
-      if (mode === 'signup') await api.signup(f.get('email'), f.get('password'), f.get('nickname'));
+      if (mode === 'signup') {
+        if (!picked.genre.size) return toast('좋아하는 장르를 1개 이상 골라 주세요');
+        await api.signup(f.get('email'), f.get('password'), f.get('nickname'), [...picked.genre], [...picked.ott]);
+      }
       else await api.login(f.get('email'), f.get('password'));
       await refreshUser();
       toast(`${state.user.nickname}님 환영합니다`);

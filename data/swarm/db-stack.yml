@@ -1,0 +1,279 @@
+# SceneSpot 스웜 DB 스택 (초안) — MariaDB master/slave, Mongo 3대, Kafka 3대, Elasticsearch
+# 배포(manager 에서만): docker stack deploy -c db-stack.yml db
+#
+# 팀 규칙 반영
+#   - 이미지: Harbor 고정 태그 (latest 금지)
+#   - 네트워크: 기존 backend 만 사용 (external). DB 는 frontend 에 붙이지 않는다
+#   - 데이터: /DATA/<db> 를 type: bind 로 붙인다 (named volume 금지). /NFSBACKUP 은 컨테이너에 붙이지 않는다
+#   - 배치: hostname 이 아니라 node.labels.* 로 고정
+#   - 비밀번호·keyfile: docker secret (이 파일에 값 없음)
+# 서비스 이름: mongo1~3, mariadb-master/slave, kafka1~3, elasticsearch (팀 문서와 동일)
+#   스택 이름이 db 이면 DNS 는 db_mongo1 이지만, 같은 망에서는 mongo1 같은 짧은 이름도 된다
+
+x-logging: &default-logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+# ───── 먼저 만들어 둘 secret (값은 사람이 직접 입력, 채팅·파일에 적지 않는다) ─────
+#   (팀원이 이미 만든 것을 그대로 쓴다: mariadb_password_v1 = app 계정, elastic_password_v1 = elastic 계정. 백엔드와 값이 같아야 접속된다)
+#   printf '%s' '<비밀번호>' | docker secret create mariadb_root_pw_v1 -
+#   printf '%s' '<비밀번호>' | docker secret create mongo_root_pw_v1 -
+#   openssl rand -base64 756 | docker secret create mongo_keyfile_v1 -
+secrets:
+  mariadb_root_pw_v1: { external: true }
+  mariadb_password_v1:  { external: true }
+  mongo_root_pw_v1:   { external: true }
+  mongo_keyfile_v1:   { external: true }
+  elastic_password_v1:      { external: true }
+
+networks:
+  backend: { external: true }
+
+services:
+  # ═════════════ MariaDB ═════════════
+  mariadb-master:
+    image: harbor.internal:8443/p4/mariadb:e789f30        # binlog 포함. server_id=1 은 이미지 기본값
+    environment:
+      TZ: Asia/Seoul
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/mariadb_root_pw_v1
+      MARIADB_PASSWORD_FILE: /run/secrets/mariadb_password_v1
+    secrets: [mariadb_root_pw_v1, mariadb_password_v1]
+    volumes:
+      - { type: bind, source: /DATA/mariadb, target: /var/lib/mysql }
+    networks:
+      backend:
+        aliases: [mariadb]                                # 백엔드 env(MARIADB_HOST=mariadb) 그대로 쓰기 위한 별칭
+    stop_grace_period: 60s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.db.mariadb == master]
+      update_config: { order: stop-first }                # 같은 데이터 폴더를 두 컨테이너가 열지 않게
+      restart_policy: { condition: any, delay: 5s }
+      resources: { limits: { memory: 768m } }
+    logging: *default-logging
+
+  mariadb-slave:
+    image: harbor.internal:8443/p4/mariadb:e789f30
+    command: ["--server-id=2", "--read-only=ON"]          # 이미지 기본 server_id=1 을 덮어쓴다. 일반 계정은 쓰기 불가
+    environment:
+      TZ: Asia/Seoul
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/mariadb_root_pw_v1
+      MARIADB_PASSWORD_FILE: /run/secrets/mariadb_password_v1
+    secrets: [mariadb_root_pw_v1, mariadb_password_v1]
+    volumes:
+      - { type: bind, source: /DATA/mariadb, target: /var/lib/mysql }
+    networks: [backend]
+    stop_grace_period: 60s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.db.mariadb == slave]
+      update_config: { order: stop-first }
+      restart_policy: { condition: any, delay: 5s }
+      resources: { limits: { memory: 768m } }
+    logging: *default-logging
+  # 복제 연결(CHANGE MASTER)은 배포 후 수동 — 파일 맨 아래 "배포 후 할 일" 참고
+
+  # ═════════════ MongoDB (rs0, 3대) ═════════════
+  # rs0 초기화는 배포 후 한 번 수동으로 한다(맨 아래 "배포 후 할 일" 3번). healthcheck 로 하면 mongo1 이 healthy 가 되기 전에는
+  # 서비스 이름(mongo1)이 등록되지 않아 자기 자신을 못 찾고 초기화가 끝나지 않는 교착이 생긴다(Kafka 와 같은 문제).
+  # mongo1 은 healthcheck 를 끄고, mongo2·3 은 복제 가입 전에도 healthy 여야 하므로 db.hello() 만 확인한다
+  mongo1:
+    image: harbor.internal:8443/p4/mongo:b6dc212
+    environment:
+      TZ: Asia/Seoul
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_pw_v1
+    secrets:
+      - mongo_root_pw_v1
+      - { source: mongo_keyfile_v1, target: /etc/mongo/keyfile, uid: "999", gid: "999", mode: 0400 }
+    volumes:
+      - { type: bind, source: /DATA/mongo, target: /data/db }
+    networks: [backend]
+    healthcheck: { disable: true }                        # 초기화 전엔 healthy 가 안 돼 서비스 이름이 등록되지 않는다 → rs.initiate 는 수동
+    stop_grace_period: 60s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.db.mongo == 1]
+      update_config: { order: stop-first }
+      restart_policy: { condition: any, delay: 5s }
+      resources: { limits: { memory: 1g } }
+    logging: *default-logging
+
+  mongo2:
+    image: harbor.internal:8443/p4/mongo:b6dc212
+    environment:
+      TZ: Asia/Seoul
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_pw_v1
+    secrets:
+      - mongo_root_pw_v1
+      - { source: mongo_keyfile_v1, target: /etc/mongo/keyfile, uid: "999", gid: "999", mode: 0400 }
+    volumes:
+      - { type: bind, source: /DATA/mongo, target: /data/db }
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.hello().ok' | grep -q 1"]
+      interval: 10s
+      timeout: 10s
+      start_period: 60s
+      retries: 10
+    stop_grace_period: 60s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.db.mongo == 2]
+      update_config: { order: stop-first }
+      restart_policy: { condition: any, delay: 5s }
+      resources: { limits: { memory: 1g } }
+    logging: *default-logging
+
+  mongo3:
+    image: harbor.internal:8443/p4/mongo:b6dc212
+    environment:
+      TZ: Asia/Seoul
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_pw_v1
+    secrets:
+      - mongo_root_pw_v1
+      - { source: mongo_keyfile_v1, target: /etc/mongo/keyfile, uid: "999", gid: "999", mode: 0400 }
+    volumes:
+      - { type: bind, source: /DATA/mongo, target: /data/db }
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.hello().ok' | grep -q 1"]
+      interval: 10s
+      timeout: 10s
+      start_period: 60s
+      retries: 10
+    stop_grace_period: 60s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.db.mongo == 3]
+      update_config: { order: stop-first }
+      restart_policy: { condition: any, delay: 5s }
+      resources: { limits: { memory: 1g } }
+    logging: *default-logging
+
+  # ═════════════ Kafka (KRaft, 브로커+컨트롤러 3대) ═════════════
+  # 이미지 기본값은 1대용 → 노드마다 NODE_ID·ADVERTISED, 공통 VOTERS·복제수·CLUSTER_ID 를 덮어쓴다
+  # CLUSTER_ID 는 3대가 같아야 한다. 한 번만 만들어 kafka1 의 CLUSTER_ID 한 곳에 넣는다 (kafka2·3 은 공유):
+  #   docker run --rm harbor.internal:8443/p4/kafka:b6dc212 /opt/kafka/bin/kafka-storage.sh random-uuid
+  kafka1:
+    image: harbor.internal:8443/p4/kafka:b6dc212
+    healthcheck: { disable: true }                        # 쿼럼 형성 전엔 healthy 가 안 돼 서비스 이름이 등록되지 않는다 → 3대가 서로 못 찾는 교착 방지
+    environment: &kafka-common
+      TZ: Asia/Seoul
+      CLUSTER_ID: "<random-uuid 결과>"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka1:9093,2@kafka2:9093,3@kafka3:9093"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "3"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "3"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "2"
+      KAFKA_MIN_INSYNC_REPLICAS: "2"
+      SCENESPOT_TOPIC_RF: "3"
+      KAFKA_NODE_ID: "1"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka1:9092"
+    volumes:
+      - { type: bind, source: /DATA/kafka, target: /var/lib/kafka/data }
+    networks: [backend]
+    stop_grace_period: 60s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.db.kafka == 1]
+      update_config: { order: stop-first }
+      restart_policy: { condition: any, delay: 5s }
+      resources: { limits: { memory: 1g } }
+    logging: *default-logging
+
+  kafka2:
+    image: harbor.internal:8443/p4/kafka:b6dc212
+    healthcheck: { disable: true }                        # 쿼럼 형성 전엔 healthy 가 안 돼 서비스 이름이 등록되지 않는다 → 3대가 서로 못 찾는 교착 방지
+    environment:
+      <<: *kafka-common
+      KAFKA_NODE_ID: "2"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka2:9092"
+    volumes:
+      - { type: bind, source: /DATA/kafka, target: /var/lib/kafka/data }
+    networks: [backend]
+    stop_grace_period: 60s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.db.kafka == 2]
+      update_config: { order: stop-first }
+      restart_policy: { condition: any, delay: 5s }
+      resources: { limits: { memory: 1g } }
+    logging: *default-logging
+
+  kafka3:
+    image: harbor.internal:8443/p4/kafka:b6dc212
+    healthcheck: { disable: true }                        # 쿼럼 형성 전엔 healthy 가 안 돼 서비스 이름이 등록되지 않는다 → 3대가 서로 못 찾는 교착 방지
+    environment:
+      <<: *kafka-common
+      KAFKA_NODE_ID: "3"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka3:9092"
+    volumes:
+      - { type: bind, source: /DATA/kafka, target: /var/lib/kafka/data }
+    networks: [backend]
+    stop_grace_period: 60s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.db.kafka == 3]
+      update_config: { order: stop-first }
+      restart_policy: { condition: any, delay: 5s }
+      resources: { limits: { memory: 1g } }
+    logging: *default-logging
+
+  # ═════════════ Elasticsearch (단일 노드, worker3) ═════════════
+  # 백업 안 함: 장애 시 Monstache 가 Mongo scenespot_search 에서 다시 채운다
+  elasticsearch:
+    image: harbor.internal:8443/p4/elasticsearch:9b7546c   # ELASTIC_PASSWORD_FILE 지원 (PR #3)
+    environment:
+      TZ: Asia/Seoul
+      ELASTIC_PASSWORD_FILE: /run/secrets/elastic_password_v1
+    secrets:                                              # ES 는 secret 파일 권한이 400/600 이 아니면 시작을 거부한다(기본 444)
+      - { source: elastic_password_v1, target: elastic_password_v1, uid: "1000", gid: "0", mode: 0400 }
+    volumes:
+      - { type: bind, source: /DATA/es, target: /usr/share/elasticsearch/data }
+    networks: [backend]
+    healthcheck:                                          # 이미지 것은 $ELASTIC_PASSWORD 환경변수를 써서, secret 파일을 읽도록 덮어씀
+      test:
+        - CMD-SHELL
+        - >
+          P="$$(cat /run/secrets/elastic_password_v1)";
+          curl -fs -u "elastic:$$P" localhost:9200/_cluster/health | grep -qE '"status":"(green|yellow)"'
+          && curl -fs -o /dev/null -u "elastic:$$P" localhost:9200/_alias/contents
+          && curl -fs -o /dev/null -u "elastic:$$P" localhost:9200/_alias/locations
+      interval: 15s
+      timeout: 10s
+      start_period: 90s
+      retries: 10
+    stop_grace_period: 60s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.db.es == 1]
+      update_config: { order: stop-first }
+      restart_policy: { condition: any, delay: 5s }
+      resources: { limits: { memory: 2g } }
+    logging: *default-logging
+
+# ───── 배포 후 할 일 (순서대로, manager·각 노드에서 사람이 실행) ─────
+# 1. docker stack services db            → 전부 1/1
+# 2. ls -ldn /DATA/mariadb /DATA/mongo /DATA/kafka /DATA/es   → 소유자 유지, 폴더 안에 파일이 생겼는지
+# 3. Mongo rs0 초기화(한 번만, worker1 의 mongo1 컨테이너에서): rs.initiate({_id:"rs0", members:[{_id:0,host:"mongo1:27017",priority:2},{_id:1,host:"mongo2:27017"},{_id:2,host:"mongo3:27017"}]})
+#    mongo3 가 아직 안 붙으면 mongo1·2 로 먼저 초기화하고 나중에 rs.add("mongo3:27017"). 확인: rs.status() 로 PRIMARY 1 + SECONDARY
+# 4. MariaDB 복제 연결 (데이터를 master 에 넣은 뒤):
+#      master: 복제 계정 생성 → CREATE USER 'repl'@'%' IDENTIFIED BY '<입력>'; GRANT REPLICATION SLAVE ON *.* TO 'repl'@'%';
+#      master 덤프: mariadb-dump --single-transaction --master-data=2 --all-databases > dump.sql  (파일 첫머리의 binlog 파일·위치 확인)
+#      slave: 덤프 복원 → CHANGE MASTER TO MASTER_HOST='mariadb-master', MASTER_USER='repl', MASTER_PASSWORD='<입력>', MASTER_LOG_FILE='<확인한 값>', MASTER_LOG_POS=<확인한 값>; START SLAVE;
+#      확인: SHOW SLAVE STATUS\G → Slave_IO_Running, Slave_SQL_Running 이 모두 Yes
+# 5. Kafka: 토픽 8개가 RF 3 으로 만들어졌는지 → kafka-topics.sh --describe
+# 6. ES: 인덱스 별칭 contents·locations 확인, 데이터는 Monstache 가 Mongo 에서 채움
+# 7. 백업 스크립트(03:00)는 slave(worker2)·secondary 에서 도는 설정을 백업 담당과 맞춘다
+

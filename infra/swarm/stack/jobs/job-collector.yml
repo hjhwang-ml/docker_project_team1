@@ -1,0 +1,45 @@
+# SceneSpot 스웜 수집기(collector) 1회 실행 — 기본은 TMDB OTT 제공처 갱신(providers)
+# 배포(manager 에서만): docker stack deploy -c job-collector.yml --with-registry-auth job-collector
+#   deploy.mode: replicated-job → 배포하는 순간 한 번 실행되고 끝난다 (다시 돌리려면 docker stack rm 후 다시 배포)
+#
+# 수집은 Kafka → Connect(Mongo 원본) 경로를 타므로, kafka-connect 커넥터가 RUNNING 일 때 실행한다.
+# 수집 후 refiner(job-refiner.yml)를 돌려야 MariaDB·검색에 반영된다 (test 서버 daily_ott.sh 와 같은 순서).
+# 모드를 바꾸려면 command 의 인자를 바꾼다 (providers / tmdb / kmdb / csv / all). all 은 TMDB·KMDb 한도 때문에
+# 오래 걸리고(40분+) KMDb 하루 한도(1,000건)가 있으니 함부로 돌리지 않는다.
+#
+# 먼저 만들어 둘 secret (값은 사람이 직접 입력)
+#   tmdb_api_key_v1 : TMDB API 키 (printf '%s' '<키>' | docker secret create tmdb_api_key_v1 -)
+#   (KMDb 모드가 필요해지면 kmdb_api_key_v1 을 만들어 아래에 추가한다)
+
+x-logging: &default-logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+secrets:
+  tmdb_api_key_v1: { external: true }
+
+networks:
+  frontend:   { external: true }
+  backend:    { external: true }
+  monitoring: { external: true }
+
+services:
+  collector:
+    image: harbor.internal:8443/p4/collector:383e07c
+    command: ["providers"]
+    environment:
+      TZ: Asia/Seoul
+      KAFKA_BOOTSTRAP: "kafka1:9092,kafka2:9092,kafka3:9092"
+      TMDB_API_KEY_FILE: /run/secrets/tmdb_api_key_v1
+      OTEL_SERVICE_NAME: collector
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4317   # mon 의 tempo (스웜의 alloy:4317 은 닿지 않음)
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=swarm
+    secrets: [tmdb_api_key_v1]
+    networks: [frontend, backend, monitoring]              # backend 는 internal → TMDB(인터넷)로 나가려면 frontend 도 필요
+    deploy:
+      mode: replicated-job
+      restart_policy: { condition: none }
+      placement:
+        constraints: [node.labels.role == data]
+      resources: { limits: { memory: 256m } }
+    logging: *default-logging

@@ -1,0 +1,220 @@
+// SceneSpot mon 수집기 (스웜 monitoring 스택, mon 고정) = 노드 공통 스웜 설정(★1·★2·★3) + Harbor 응답 확인
+// 원본: 노드별 /home/kevin/collectors/config.alloy (12-10) → 12-13 스웜 전환 수정 3곳(★)
+
+// ===== 메트릭: 호스트 =====
+prometheus.exporter.unix "host" {
+  procfs_path        = "/host/proc"
+  sysfs_path         = "/sys"
+  rootfs_path        = "/rootfs"
+  disable_collectors = ["xfs"]
+
+  // ★3 백업·수집 결과 파일(.prom)을 지표로 읽음 → 백업 실패·25시간 알림에 사용
+  textfile {
+    directory = "/rootfs/var/lib/scenespot-backup"
+  }
+}
+
+prometheus.scrape "host" {
+  targets         = prometheus.exporter.unix.host.targets
+  forward_to      = [prometheus.remote_write.default.receiver]
+  scrape_interval = "15s"
+}
+
+// ===== 메트릭: 컨테이너 (단독 cAdvisor) =====
+prometheus.scrape "cadvisor" {
+  job_name        = "cadvisor"
+  targets         = [{"__address__" = sys.env("CADVISOR_ADDR")}]
+  forward_to      = [prometheus.relabel.cadvisor.receiver]
+  scrape_interval = "15s"
+}
+
+// 대시보드가 쓰는 service / service_ko 라벨 부여
+prometheus.relabel "cadvisor" {
+  forward_to = [prometheus.remote_write.default.receiver]
+
+  rule {
+    source_labels = ["container_label_com_docker_compose_service"]
+    regex         = "(.+)"
+    target_label  = "service"
+  }
+  // ★2 스웜 서비스 이름에서 "스택_" 접두사를 뗌 (app_be-user → be-user, db_mariadb-master → mariadb-master)
+  rule {
+    source_labels = ["container_label_com_docker_swarm_service_name"]
+    regex         = "(?:[^_]+_)?(.+)"
+    target_label  = "service"
+  }
+  // 기본값은 service 이름 그대로, 아래 매핑에 있으면 한글 이름으로 덮어씀
+  rule {
+    source_labels = ["service"]
+    regex         = "(.+)"
+    target_label  = "service_ko"
+  }
+  rule {
+    source_labels = ["service"]
+    regex         = "haproxy"
+    target_label  = "service_ko"
+    replacement   = "HAProxy (로드밸런서)"
+  }
+  rule {
+    source_labels = ["service"]
+    regex         = "front"
+    target_label  = "service_ko"
+    replacement   = "프론트엔드"
+  }
+  rule {
+    source_labels = ["service"]
+    regex         = "be-content"
+    target_label  = "service_ko"
+    replacement   = "백엔드 (콘텐츠)"
+  }
+  rule {
+    source_labels = ["service"]
+    regex         = "be-search"
+    target_label  = "service_ko"
+    replacement   = "백엔드 (검색)"
+  }
+  rule {
+    source_labels = ["service"]
+    regex         = "be-user"
+    target_label  = "service_ko"
+    replacement   = "백엔드 (사용자)"
+  }
+}
+
+prometheus.remote_write "default" {
+  endpoint {
+    url = sys.env("PROM_URL")
+  }
+  external_labels = { host = constants.hostname }
+}
+
+// ===== 로그: 도커 컨테이너 =====
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  // ★1 docker-events 는 이름(스웜에서는 바뀜) 대신 스웜 서비스 라벨로 찾아 일반 로그에서 제외
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_swarm_service_name"]
+    regex         = ".*_docker-events"
+    action        = "drop"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  // ★2 로그의 service 라벨도 같은 규칙으로 접두사 제거
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_swarm_service_name"]
+    regex         = "(?:[^_]+_)?(.+)"
+    target_label  = "service"
+  }
+}
+
+loki.source.docker "containers" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  relabel_rules = discovery.relabel.containers.rules
+  forward_to    = [loki.write.default.receiver]
+}
+
+// ===== 로그: 도커 이벤트 (docker-events 컨테이너의 출력) =====
+discovery.relabel "events" {
+  targets = discovery.docker.containers.targets
+
+  // ★1 스웜 서비스 라벨로 docker-events 컨테이너만 남김
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_swarm_service_name"]
+    regex         = ".*_docker-events"
+    action        = "keep"
+  }
+  rule {
+    target_label = "job"
+    replacement  = "docker-events"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+loki.source.docker "events" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  relabel_rules = discovery.relabel.events.rules
+  forward_to    = [loki.process.events.receiver]
+}
+
+loki.process "events" {
+  forward_to = [loki.write.default.receiver]
+
+  stage.json {
+    expressions = {
+      event_action    = "Action",
+      event_container = "Actor.Attributes.name",
+    }
+  }
+  // exec_* 이벤트는 명령어가 라벨이 되어 폭증하므로 버림
+  stage.drop {
+    source     = "event_action"
+    expression = "^exec_.*"
+  }
+  stage.labels {
+    values = {
+      event_action    = "",
+      event_container = "",
+    }
+  }
+}
+
+// ===== 로그: 시스템 (journald) =====
+loki.relabel "journal" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "level"
+  }
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+}
+
+loki.source.journal "system" {
+  path          = "/rootfs/var/log/journal"
+  max_age       = "30m"
+  labels        = { job = "journal" }
+  relabel_rules = loki.relabel.journal.rules
+  forward_to    = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = sys.env("LOKI_URL")
+  }
+  external_labels = { host = constants.hostname }
+}
+
+// ===== Harbor 응답 확인 (mon 전용: mon 원본 config.alloy 에서 그대로 가져옴) =====
+prometheus.exporter.blackbox "harbor" {
+  config = "{ modules: { https: { prober: http, timeout: 10s, http: { tls_config: { insecure_skip_verify: true } } } } }"
+  target {
+    name    = "harbor"
+    address = "https://192.168.0.215:8443/api/v2.0/ping"
+    module  = "https"
+  }
+}
+prometheus.scrape "harbor" {
+  targets    = prometheus.exporter.blackbox.harbor.targets
+  forward_to = [prometheus.remote_write.default.receiver]
+}

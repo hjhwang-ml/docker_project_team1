@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SceneSpot DB ERD</title>
+<meta name="claude:search" content="SceneSpot 서비스 MariaDB 19개 테이블의 ERD와 테이블 명세서. 작품·촬영지·회원 세 영역의 관계도를 그림으로 보여 주고, 상자를 누르면 해당 테이블의 컬럼 명세로 이동한다. 데이터베이스 설계서, 개체-관계 다이어그램, 스키마 문서.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 백엔드 개발자가 옆에 띄워 두고 SQL을 짤 때 보는 설계도. 차분하고 정확하게.
+   IDEA: 건축 도면 한 장 — 큰 관계도가 먼저, 그 아래 부품표(테이블 명세).
+   PICTURE: 19개 테이블 상자와 까마귀발 관계선. 영역별 머리 색, 상자를 누르면 명세로.
+   COLOUR and TYPE: 흰 바탕·검정, 촬영지 영역만 버밀리언. Sofia Sans Condensed 제목 + Instrument Sans 본문.
+   LAYOUT: 제목과 핵심 수치 → 관계도(전체 폭) → 주의점 → 관계 표 → 테이블 명세 → Mongo 참고. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f10);--ink:light-dark(#111111,#f2f2f2);--mut:light-dark(#5d5d5d,#a9a9a9);
+  --line:light-dark(#d9d9d9,#333336);--soft:light-dark(#f4f4f4,#1a1a1c);--acc:light-dark(#ff4a1c,#ff6a40);
+  --usr:light-dark(#575757,#9a9a9a);--usrInk:light-dark(#ffffff,#0f0f10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,5vw,52px)}h2{font-size:32px;margin-bottom:16px}
+h3{font-size:17px;margin:0 0 4px}
+p{max-width:70ch}.mut{color:var(--mut)}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}html{scroll-padding-top:72px}
+header.band{padding-bottom:20px}
+.facts{display:flex;flex-wrap:wrap;gap:12px 40px;margin-top:22px}
+.fact b{display:block;font-family:"Sofia Sans Condensed",sans-serif;font-size:clamp(28px,4vw,40px);line-height:1}
+.fact span{font-size:14px;color:var(--mut)}
+.toc{display:flex;gap:6px 18px;flex-wrap:wrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px max(5vw,16px);font-size:15px}
+.toc a{color:var(--ink);text-decoration:none}.toc a:hover{text-decoration:underline}
+@media(min-width:900px){.toc{position:sticky;top:0;background:var(--bg);z-index:2}}
+figure{margin:0}
+.erd{overflow-x:auto;border:1px solid var(--line);background:var(--soft)}
+.erd svg{display:block;width:100%;min-width:900px;height:auto}
+figcaption{font-size:14px;color:var(--mut);margin-top:10px;max-width:90ch}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;margin:14px 0 0}
+.legend i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;border:1px solid var(--ink)}
+.box rect.b{fill:var(--bg);stroke:var(--ink);stroke-width:1.2}
+.box text{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.box text.h{font:600 13px "Instrument Sans",sans-serif}
+.box text.k{fill:var(--mut);font-size:10.5px}
+.box{cursor:pointer}
+.g-c rect.hd{fill:var(--ink)}.g-c text.h{fill:var(--bg)}
+.g-l rect.hd{fill:var(--acc)}.g-l text.h{fill:#fff}
+.g-u rect.hd{fill:var(--usr)}.g-u text.h{fill:var(--usrInk)}
+.g-o rect.hd{fill:var(--bg);stroke:var(--ink)}.g-o text.h{fill:var(--ink)}
+.edge{fill:none;stroke:var(--ink);stroke-width:1.2;opacity:.55}
+.dim .box,.dim .edge{opacity:.15}.dim .box.on,.dim .edge.on{opacity:1}
+.dim .edge.on{stroke:var(--acc);stroke-width:2}
+.box:focus-visible rect.b{stroke:var(--acc);stroke-width:3}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px 32px;padding:0;margin:0;list-style:none}
+.notes li{border-top:2px solid var(--ink);padding-top:8px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+td.k{white-space:nowrap;font-size:13px}
+.k .pk,.k .fk,.k .uk{display:inline-block;padding:0 5px;margin:0 3px 2px 0;border:1px solid currentColor;border-radius:3px;font-size:12px;line-height:18px}
+.k .pk{background:var(--ink);color:var(--bg);border-color:var(--ink)}.k .fk{color:var(--acc)}.k .uk{color:var(--mut)}
+.group{margin-top:34px}
+.group>h3{font-family:"Sofia Sans Condensed",sans-serif;font-size:24px;font-weight:800;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:6px}
+.card{padding:22px 0;border-bottom:1px solid var(--line)}
+.card h3 code{font-size:18px}.card .tag{font-size:13px;color:var(--mut);margin-left:8px}
+.card p{margin:4px 0 12px}
+.cols td:first-child{white-space:nowrap}
+footer{font-size:14px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>SceneSpot DB 구조: 백엔드는 MariaDB 19개 테이블만 보면 된다</h1>
+  <p class="mut">기준: <code>data/schema/mariadb_schema.sql</code> (2026-12-10). test 서버 MariaDB와 컬럼이 같은 것을 확인했고, 실제 수집 데이터를 넣어 시험했다. 검색은 Elasticsearch, MongoDB는 수집 파트 전용이다.</p>
+  <div class="facts">
+    <div class="fact"><b>19</b><span>MariaDB 테이블</span></div>
+    <div class="fact"><b>20</b><span>외래키 관계</span></div>
+    <div class="fact"><b>2,553</b><span>작품 (12-10 적재)</span></div>
+    <div class="fact"><b>17,635</b><span>장소</span></div>
+    <div class="fact"><b>26,832</b><span>작품-장소 연결</span></div>
+  </div>
+</div></header>
+<nav class="toc scroll"><a href="#erd">관계도</a><a href="#notes">주의할 점</a><a href="#rel">관계·삭제 규칙</a><a href="#spec">테이블 명세</a><a href="#mongo">MongoDB 참고</a></nav>
+
+<section class="band" id="erd"><div class="wrap">
+  <h2>관계도</h2>
+  <figure>
+    <div class="erd"><svg id="erd-svg" viewBox="0 0 1380 760" role="img" aria-label="MariaDB 19개 테이블의 관계도. 작품(content)과 장소(location)를 중심으로 장르·출연·OTT·찜·방문 테이블이 연결된다."></svg></div>
+    <figcaption>까마귀발이 있는 쪽이 "여러 개"(자식), 막대가 있는 쪽이 "하나"(부모)다. 상자 안에는 키 컬럼과 자주 쓰는 컬럼만 그렸다. 상자에 마우스를 올리면 연결이 강조되고, 누르면 그 테이블의 명세로 이동한다.</figcaption>
+  </figure>
+  <div class="legend">
+    <span><i style="background:var(--ink)"></i>작품 (정제기가 씀)</span>
+    <span><i style="background:var(--acc)"></i>촬영지 (정제기가 씀)</span>
+    <span><i style="background:var(--usr)"></i>회원·행동 (백엔드가 씀)</span>
+    <span><i style="background:var(--bg)"></i>운영 기록</span>
+  </div>
+</div></section>
+
+<section class="band" id="notes" style="padding-top:0"><div class="wrap">
+  <h2>주의할 점</h2>
+  <ul class="notes">
+    <li><b>복수형 테이블은 예전 샘플이다.</b> 같은 DB의 <code>contents</code>, <code>locations</code>, <code>content_locations</code>, <code>content_genres</code>, <code>users</code>, <code>visits</code>, <code>favorites</code>는 SQL을 이 구조로 바꾼 뒤 지운다.</li>
+    <li><b>시각은 한국시간이다.</b> 모든 컨테이너가 <code>TZ=Asia/Seoul</code>이라 <code>NOW()</code>, <code>CURDATE()</code>도 KST다.</li>
+    <li><b>좌표 순서.</b> <code>lat</code>이 위도, <code>lng</code>가 경도다. <code>geo</code>에는 <code>POINT(lng lat)</code> 순서로 들어 있다.</li>
+    <li><b>화면에 낼 작품은 <code>in_service = 1</code>만.</b> 출처와 연결이 끊긴 작품은 0이 된다.</li>
+    <li><b>포스터와 주소는 두 칸 중 있는 것.</b> <code>COALESCE(poster_path, kmdb_poster_url)</code>, <code>COALESCE(address_road, address_jibun)</code>. <code>popularity</code>는 NULL일 수 있다.</li>
+    <li><b>방문 인증 INSERT에 <code>visit_date</code>를 넣지 않는다.</b> <code>visited_at</code>에서 자동 계산되고, 같은 장소 하루 1번은 UNIQUE가 막는다 (중복이면 IntegrityError → 409).</li>
+  </ul>
+</div></section>
+
+<section class="band" id="rel" style="padding-top:0"><div class="wrap">
+  <h2>관계·삭제 규칙</h2>
+  <table class="stack"><thead><tr><th>자식 → 부모</th><th>관계</th><th>부모 행을 지우면</th></tr></thead><tbody id="rel-body"></tbody></table>
+</div></section>
+
+<section class="band" id="spec" style="padding-top:0"><div class="wrap">
+  <h2>테이블 명세</h2>
+  <p class="mut">키 표시: <span class="k"><span class="pk">PK</span><span class="fk">FK</span><span class="uk">UK</span></span>. 같은 번호의 UK(UK¹)는 컬럼을 묶어서 유니크다.</p>
+  <div id="spec-body"></div>
+</div></section>
+
+<section class="band" id="mongo" style="padding-top:0"><div class="wrap">
+  <h2>MongoDB 참고 (백엔드는 읽지 않음)</h2>
+  <p><b><code>scenespot_raw</code></b>: 수집 원본. Kafka 토픽 1개가 컬렉션 1개다. 모든 문서는 <code>{ _id, source, source_key, collected_at, payload }</code> 형태이고, payload는 원본 그대로 둔다.</p>
+  <table class="stack"><thead><tr><th>컬렉션</th><th>토픽</th><th>_id 예</th></tr></thead><tbody id="raw-body"></tbody></table>
+  <p style="margin-top:26px"><b><code>scenespot_search</code></b>: 정제기가 MariaDB를 다 쓴 뒤 MariaDB에서 읽어 만든다. Monstache가 이 DB만 Elasticsearch로 복사한다. <code>_id</code>는 MariaDB id를 문자열로 바꾼 값이다.</p>
+  <table class="stack"><thead><tr><th>컬렉션 → ES 인덱스</th><th>필드</th></tr></thead><tbody id="search-body"></tbody></table>
+</div></section>
+
+<footer class="band" style="padding-top:0"><div class="wrap">SceneSpot 수집 파트 · 원본 DDL <code>data/schema/mariadb_schema.sql</code> · 같은 내용의 Markdown 명세 <code>data/schema/ERD.md</code></div></footer>
+
+<script>
+{
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const X = [20, 250, 480, 710, 940, 1170], Y = {A: 20, B: 190, C: 400, D: 570}, W = 190, HD = 26, RH = 17;
+
+// 그룹: c 작품, l 촬영지, u 회원·행동, o 운영
+// cols: [이름, 타입, 키, 설명, 그림에 표시(1)]
+const T = [
+ {n:'content', g:'c', p:[X[2],Y.B], ko:'작품', who:'정제기', d:'작품 본체. 출처마다 키가 달라 자체 키(content_id)를 쓰고, TMDB·KMDb 키는 따로 둔다.', cols:[
+  ['content_id','INT UNSIGNED','PK','AUTO_INCREMENT',1],['content_type',"ENUM('drama','show','movie')",'','NOT NULL',1],['title','VARCHAR(200)','','한국어 제목, NOT NULL',1],
+  ['original_title','VARCHAR(200)','',''],['release_year','SMALLINT','','영화 개봉(제작)연도, TV 첫 방영연도'],['release_date','DATE','',''],
+  ['director','VARCHAR(100)','','영화 감독, TV는 created_by'],['overview','TEXT','','줄거리'],['runtime','SMALLINT','','분'],['number_of_seasons','SMALLINT','','TV만'],
+  ['poster_path','VARCHAR(200)','','TMDB 이미지 경로 (/abc.jpg)'],['kmdb_poster_url','VARCHAR(300)','','TMDB 포스터가 없을 때 쓰는 KMDb 전체 URL'],
+  ['backdrop_path','VARCHAR(200)','','TMDB 배경 이미지 경로'],['trailer_key','VARCHAR(20)','','YouTube 영상 키'],['vote_average','DECIMAL(3,1)','',''],
+  ['popularity','DECIMAL(10,3)','','NULL 가능',1],['watch_link','VARCHAR(500)','','TMDB 한국 OTT 안내 링크'],
+  ['tmdb_type',"ENUM('movie','tv')",'UK¹','',1],['tmdb_id','INT UNSIGNED','UK¹','',1],['kmdb_id','VARCHAR(12)','UK','KMDb DOCID (예: K17686)',1],
+  ['in_service','TINYINT(1)','','기본 1. 0이면 화면에 내지 않음',1],['created_at','DATETIME','',''],['updated_at','DATETIME','','']]},
+ {n:'content_source', g:'c', p:[X[2],Y.A], ko:'출처 매칭표', who:'정제기', d:'출처(kcisa 제목, kofa 영화작품코드)가 어느 작품인지 적은 표. 시즌 번호와 매칭 상태를 남긴다.', cols:[
+  ['source',"ENUM('kcisa','kofa')",'PK','',1],['source_ref','VARCHAR(200)','PK','kcisa: tv:제목 / movie:제목, kofa: 영화작품코드',1],['source_title','VARCHAR(200)','','출처에 적힌 제목'],
+  ['source_year','SMALLINT','','kcisa는 연도 없음'],['content_id','INT UNSIGNED','FK','content. 못 찾으면 NULL',1],['season_no','SMALLINT','','"시즌4" → 4',1],
+  ['match_status',"ENUM('matched','multiple','not_found','manual')",'','manual은 정제기가 덮어쓰지 않음',1],['match_note','VARCHAR(500)','','고른 이유, 후보 수'],['updated_at','DATETIME','','']]},
+ {n:'genre', g:'c', p:[X[0],Y.B], ko:'장르', who:'정제기', d:'genre_id는 TMDB 장르 번호. KMDb 장르는 이름으로 맞춰 넣는다.', cols:[
+  ['genre_id','INT UNSIGNED','PK','TMDB 장르 번호',1],['name','VARCHAR(50)','','한국어 장르명',1]]},
+ {n:'content_genre', g:'c', p:[X[1],Y.B], ko:'작품-장르', who:'정제기', d:'작품 하나에 장르 여러 개.', cols:[
+  ['content_id','INT UNSIGNED','PK FK','content',1],['genre_id','INT UNSIGNED','PK FK','genre',1]]},
+ {n:'person', g:'c', p:[X[0],Y.A], ko:'인물', who:'정제기', d:'배우를 한 번만 저장한다. TMDB·KMDb 키 중 있는 것으로 같은 사람을 찾는다.', cols:[
+  ['person_id','INT UNSIGNED','PK','AUTO_INCREMENT',1],['tmdb_person_id','INT UNSIGNED','UK','',1],['kmdb_person_id','VARCHAR(10)','UK','',1],
+  ['name','VARCHAR(100)','','',1],['profile_path','VARCHAR(200)','','TMDB 사진 경로'],['updated_at','DATETIME','','']]},
+ {n:'content_cast', g:'c', p:[X[1],Y.A], ko:'출연진', who:'정제기', d:'작품별 출연 순서 상위 10명.', cols:[
+  ['content_id','INT UNSIGNED','PK FK','content',1],['ord','SMALLINT','PK','출연 순서 0~9',1],['person_id','INT UNSIGNED','FK','person',1],
+  ['character_name','VARCHAR(200)','','배역명 (TMDB는 영문 표기일 수 있음)',1]]},
+ {n:'ott_provider', g:'c', p:[X[0],Y.D], ko:'OTT 제공처', who:'정제기', d:'provider_id는 TMDB 제공처 번호.', cols:[
+  ['provider_id','INT UNSIGNED','PK','TMDB 제공처 번호',1],['name','VARCHAR(50)','','',1],['logo_path','VARCHAR(200)','',''],['is_main','TINYINT(1)','','주요 OTT 8개면 1',1]]},
+ {n:'content_provider', g:'c', p:[X[1],Y.C], ko:'작품별 OTT', who:'정제기', d:'하루 한 번 작품 단위로 지우고 다시 넣는다. 구독형은 offer_type = flatrate.', cols:[
+  ['content_id','INT UNSIGNED','PK FK','content',1],['provider_id','INT UNSIGNED','PK FK','ott_provider',1],
+  ['offer_type',"ENUM('flatrate','rent','buy','free','ads')",'PK','',1],['display_priority','SMALLINT','',''],['collected_at','DATETIME','','수집 시각',1]]},
+ {n:'location', g:'l', p:[X[4],Y.B], ko:'장소', who:'정제기', d:'촬영 장소. 여러 작품이 같은 장소를 쓰므로 작품과 분리했다.', cols:[
+  ['location_id','INT UNSIGNED','PK','AUTO_INCREMENT',1],['name','VARCHAR(200)','','NOT NULL',1],['category','VARCHAR(20)','','restaurant, cafe, stay, landmark, etc …'],
+  ['is_landmark','TINYINT(1)','','1 = 촬영 명소 레이어',1],['address_road','VARCHAR(300)','',''],['address_jibun','VARCHAR(300)','',''],
+  ['sgg_code','CHAR(5)','FK','region_sgg. NULL 가능',1],['lat','DECIMAL(10,7)','','위도',1],['lng','DECIMAL(10,7)','','경도',1],
+  ['geo','POINT','SPATIAL','POINT(lng lat), 거리 검색용',1],['phone','VARCHAR(30)','','kcisa 장소만'],['open_hours','VARCHAR(200)','','kcisa 장소만'],
+  ['break_time','VARCHAR(100)','','kcisa 장소만'],['holiday','VARCHAR(100)','','kcisa 장소만'],['kofa_place_no','VARCHAR(20)','UK','영상자료원 장소 번호',1],
+  ['poi_id','VARCHAR(30)','UK','지역 명소 CSV ID',1],['created_at','DATETIME','',''],['updated_at','DATETIME','','']]},
+ {n:'content_location', g:'l', p:[X[3],Y.B], ko:'작품-장소', who:'정제기', d:'CSV 한 행이 한 줄. source_key로 다시 넣어도 중복되지 않는다.', cols:[
+  ['cl_id','INT UNSIGNED','PK','AUTO_INCREMENT',1],['content_id','INT UNSIGNED','FK','content',1],['location_id','INT UNSIGNED','FK','location',1],
+  ['season_no','SMALLINT','','',1],['episode_no','SMALLINT','','"6회" → 6. 없으면 NULL',1],['scene_desc','TEXT','','장면 설명'],
+  ['characters','VARCHAR(300)','','등장인물 (kofa)'],['source',"ENUM('kcisa','kofa')",'',''],['source_key','VARCHAR(40)','UK','kcisa:연번 / kofa:사건일련번호',1],
+  ['source_url','VARCHAR(300)','','출처 페이지 (kofa)'],['created_at','DATETIME','','']]},
+ {n:'region_sgg', g:'l', p:[X[5],Y.B], ko:'시군구', who:'정제기', d:'2026년 행정구역 256개. 이름이 겹치는 곳(중구 등)이 있으니 조인은 코드로 한다.', cols:[
+  ['sgg_code','CHAR(5)','PK','법정동코드 앞 5자리',1],['sido_name','VARCHAR(30)','','전남광주통합특별시',1],['sido_short','VARCHAR(10)','','전남광주'],
+  ['sgg_name','VARCHAR(30)','','고양시일산서구',1],['updated_at','DATETIME','','']]},
+ {n:'app_users', g:'u', p:[X[2],Y.D], ko:'회원', who:'백엔드', d:'로그인 ID는 email. 샘플의 users를 대신한다.', cols:[
+  ['user_id','INT UNSIGNED','PK','AUTO_INCREMENT',1],['email','VARCHAR(255)','UK','',1],['password_hash','VARCHAR(255)','',''],
+  ['nickname','VARCHAR(50)','','',1],['role',"ENUM('user','admin')",'','기본 user',1],['sgg_code','CHAR(5)','FK','region_sgg. 사는 곳, NULL 가능',1],
+  ['is_dummy','TINYINT(1)','','시험용 가짜 회원'],['signup_at','DATETIME','','기본 NOW()']]},
+ {n:'user_ott', g:'u', p:[X[1],Y.D], ko:'구독 OTT', who:'백엔드', d:'회원 한 명이 여러 OTT.', cols:[
+  ['user_id','INT UNSIGNED','PK FK','app_users',1],['provider_id','INT UNSIGNED','PK FK','ott_provider',1],['created_at','DATETIME','','']]},
+ {n:'user_genre', g:'u', p:[X[0],Y.C], ko:'선호 장르', who:'백엔드', d:'회원 한 명이 여러 장르.', cols:[
+  ['user_id','INT UNSIGNED','PK FK','app_users',1],['genre_id','INT UNSIGNED','PK FK','genre',1],['created_at','DATETIME','','']]},
+ {n:'wishlist_content', g:'u', p:[X[2],Y.C], ko:'작품 찜', who:'백엔드', d:'', cols:[
+  ['user_id','INT UNSIGNED','PK FK','app_users',1],['content_id','INT UNSIGNED','PK FK','content',1],['created_at','DATETIME','','']]},
+ {n:'wishlist_location', g:'u', p:[X[3],Y.C], ko:'장소 찜', who:'백엔드', d:'샘플의 favorites를 대신한다.', cols:[
+  ['user_id','INT UNSIGNED','PK FK','app_users',1],['location_id','INT UNSIGNED','PK FK','location',1],['created_at','DATETIME','','']]},
+ {n:'location_visit', g:'u', p:[X[4],Y.C], ko:'방문 인증', who:'백엔드', d:'샘플의 visits를 대신한다. 같은 장소는 하루 1번 (UK²). visit_date는 넣지 않는다.', cols:[
+  ['visit_id','BIGINT UNSIGNED','PK','AUTO_INCREMENT',1],['user_id','INT UNSIGNED','FK UK²','app_users',1],['location_id','INT UNSIGNED','FK UK²','location',1],
+  ['visited_at','DATETIME','','기본 NOW() (KST)',1],['visit_date','DATE','UK²','= DATE(visited_at), 자동 계산',1],['distance_m','INT UNSIGNED','','인증 때 장소까지 거리']]},
+ {n:'click_events', g:'u', p:[X[4],Y.D], ko:'행동 로그', who:'백엔드', d:'검색, 상세 보기, 지도 핀, OTT 이동 등. 많이 쌓이는 로그라 FK를 걸지 않았다.', cols:[
+  ['event_id','BIGINT UNSIGNED','PK','AUTO_INCREMENT',1],['user_id','INT UNSIGNED','','비회원이면 NULL (FK 없음)',1],['session_id','VARCHAR(64)','','NOT NULL'],
+  ['ts','DATETIME','','기본 NOW()',1],['event_type','VARCHAR(30)','','NOT NULL',1],['content_id','INT UNSIGNED','','FK 없음',1],['location_id','INT UNSIGNED','','FK 없음'],
+  ['query','VARCHAR(200)','','검색어'],['result_count','INT UNSIGNED','',''],['provider_id','INT UNSIGNED','',''],['device','VARCHAR(20)','',''],['is_dummy','TINYINT(1)','','']]},
+ {n:'etl_log', g:'o', p:[X[5],Y.A], ko:'실행 기록', who:'정제기', d:'정제기 실행 기록. FK 없음.', cols:[
+  ['log_id','BIGINT UNSIGNED','PK','AUTO_INCREMENT',1],['job','VARCHAR(50)','','예: refine',1],['started_at','DATETIME','','',1],['finished_at','DATETIME','',''],
+  ['status',"ENUM('running','success','fail')",'','',1],['rows_affected','INT UNSIGNED','',''],['message','VARCHAR(1000)','','요약 또는 오류']]}
+];
+// [자식, 부모, 관계 설명, 삭제 규칙, 경유점(선택)]
+const E = [
+ ['content_source','content','N:1 (작품 하나에 출처 여러 개, 시즌별)','content_id가 NULL이 됨'],
+ ['content_genre','content','N:1','같이 지워짐 (CASCADE)'],['content_genre','genre','N:1','지울 수 없음'],
+ ['content_cast','content','N:1','같이 지워짐'],['content_cast','person','N:1','지울 수 없음'],
+ ['content_provider','content','N:1','같이 지워짐'],['content_provider','ott_provider','N:1','지울 수 없음'],
+ ['content_location','content','N:1','같이 지워짐'],['content_location','location','N:1','같이 지워짐'],
+ ['location','region_sgg','N:1, NULL 가능','지울 수 없음'],
+ ['app_users','region_sgg','N:1, NULL 가능','지울 수 없음',[[600,735],[1265,735]]],
+ ['user_ott','app_users','N:1','같이 지워짐 (탈퇴 시 정리)'],['user_ott','ott_provider','N:1','지울 수 없음'],
+ ['user_genre','app_users','N:1','같이 지워짐',[[115,545],[520,545],[520,565]]],['user_genre','genre','N:1','지울 수 없음'],
+ ['wishlist_content','app_users','N:1','같이 지워짐'],['wishlist_content','content','N:1','같이 지워짐'],
+ ['wishlist_location','app_users','N:1','같이 지워짐'],['wishlist_location','location','N:1','같이 지워짐'],
+ ['location_visit','app_users','N:1','같이 지워짐'],['location_visit','location','N:1','같이 지워짐']
+];
+
+const by = {};
+for (const t of T) {
+  t.show = t.cols.filter(c => c[4]);
+  t.x = t.p[0]; t.y = t.p[1]; t.w = W; t.h = HD + t.show.length * RH + 8;
+  by[t.n] = t;
+}
+const ctr = t => [t.x + t.w / 2, t.y + t.h / 2];
+const clip = (t, tx, ty) => {
+  const [cx, cy] = ctr(t), dx = tx - cx, dy = ty - cy;
+  const s = Math.min(dx ? (t.w / 2) / Math.abs(dx) : Infinity, dy ? (t.h / 2) / Math.abs(dy) : Infinity);
+  return [cx + dx * s, cy + dy * s];
+};
+const keyShort = k => k.replace('SPATIAL', 'SP');
+
+let svg = `<defs>
+ <marker id="many" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,6 L12,0 M0,6 L12,12 M0,6 L12,6" fill="none" stroke="currentColor" stroke-width="1.2"/></marker>
+ <marker id="one" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M7,0 L7,12" stroke="currentColor" stroke-width="1.4"/></marker>
+</defs>`;
+E.forEach((e, i) => {
+  const a = by[e[0]], b = by[e[1]], via = e[4] || [];
+  const first = via.length ? via[0] : ctr(b), last = via.length ? via[via.length - 1] : ctr(a);
+  const pts = [clip(a, first[0], first[1]), ...via, clip(b, last[0], last[1])];
+  svg += `<path class="edge" data-a="${e[0]}" data-b="${e[1]}" d="M${pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' L')}" marker-start="url(#many)" marker-end="url(#one)" style="color:var(--ink)"/>`;
+});
+for (const t of T) {
+  let s = `<g class="box g-${t.g}" data-n="${t.n}" tabindex="0" role="link" aria-label="${esc(t.n)} 명세로 이동"><rect class="b" x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}" rx="3"/>`;
+  s += `<rect class="hd" x="${t.x}" y="${t.y}" width="${t.w}" height="${HD}" rx="3"/><text class="h" x="${t.x + 8}" y="${t.y + 17}">${esc(t.n)}</text>`;
+  t.show.forEach((c, i) => {
+    const y = t.y + HD + 14 + i * RH;
+    s += `<text class="k" x="${t.x + 8}" y="${y}">${esc(keyShort(c[2]).replace(/[¹²]/g, ''))}</text><text x="${t.x + 52}" y="${y}">${esc(c[0])}</text>`;
+  });
+  svg += s + '</g>';
+}
+const S = document.getElementById('erd-svg');
+S.innerHTML = svg;
+
+const fig = S;
+const light = n => {
+  if (!n) { fig.classList.remove('dim'); fig.querySelectorAll('.on').forEach(x => x.classList.remove('on')); return; }
+  fig.classList.add('dim');
+  const near = new Set([n]);
+  fig.querySelectorAll('.edge').forEach(p => {
+    const on = p.dataset.a === n || p.dataset.b === n;
+    p.classList.toggle('on', on);
+    if (on) { near.add(p.dataset.a); near.add(p.dataset.b); }
+  });
+  fig.querySelectorAll('.box').forEach(g => g.classList.toggle('on', near.has(g.dataset.n)));
+};
+fig.querySelectorAll('.box').forEach(g => {
+  g.addEventListener('mouseenter', () => light(g.dataset.n));
+  g.addEventListener('focus', () => light(g.dataset.n));
+  g.addEventListener('mouseleave', () => light(null));
+  g.addEventListener('blur', () => light(null));
+  const go = () => document.getElementById('t-' + g.dataset.n)?.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  g.addEventListener('click', go);
+  g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } });
+});
+
+document.getElementById('rel-body').innerHTML = E.map(e =>
+  `<tr><td><code>${esc(e[0])}</code> → <code>${esc(e[1])}</code></td><td>${esc(e[2])}</td><td>${esc(e[3])}</td></tr>`).join('');
+
+const keyHtml = k => k.split(' ').filter(Boolean).map(x => {
+  const c = x.startsWith('PK') ? 'pk' : x.startsWith('FK') ? 'fk' : 'uk';
+  return `<span class="${c}">${esc(x)}</span>`;
+}).join('');
+const groups = [['c', '작품', '정제기가 쓰고, 백엔드는 읽기만 한다.'], ['l', '촬영지', '정제기가 쓰고, 백엔드는 읽기만 한다.'],
+  ['u', '회원·행동', '백엔드가 쓴다.'], ['o', '운영', '정제기가 쓴다.']];
+document.getElementById('spec-body').innerHTML = groups.map(([g, name, note]) =>
+  `<div class="group"><h3>${esc(name)}</h3><p class="mut">${esc(note)}</p>` +
+  T.filter(t => t.g === g).map(t => `<div class="card" id="t-${t.n}"><h3><code>${esc(t.n)}</code><span class="tag">${esc(t.ko)} · ${esc(t.who)}</span></h3>` +
+    (t.d ? `<p>${esc(t.d)}</p>` : '') +
+    `<table class="stack cols"><thead><tr><th>컬럼</th><th>타입</th><th>키</th><th>설명</th></tr></thead><tbody>` +
+    t.cols.map(c => `<tr><td><code>${esc(c[0])}</code></td><td><code>${esc(c[1])}</code></td><td class="k">${keyHtml(c[2])}</td><td>${esc(c[3])}</td></tr>`).join('') +
+    `</tbody></table></div>`).join('') + `</div>`).join('');
+
+const RAW = [['raw_kcisa','raw.csv.kcisa','kcisa:1'],['raw_kofa','raw.csv.kofa','kofa:K17686-A-011'],['raw_poi','raw.csv.poi','poi:KCMPLPO26N000000001'],
+  ['raw_tmdb_search','raw.tmdb.search','tmdb_search:tv:이태원클라쓰:none'],['raw_tmdb_detail','raw.tmdb.detail','tmdb:tv:96162'],
+  ['raw_tmdb_providers','raw.tmdb.providers','tmdb_prov:tv:96162'],['raw_kmdb','raw.kmdb','kmdb:K17686']];
+document.getElementById('raw-body').innerHTML = RAW.map(r => `<tr>${r.map(v => `<td><code>${esc(v)}</code></td>`).join('')}</tr>`).join('');
+const SEARCH = [
+  ['search_content → contents', 'content_id, title, original_title, content_type, release_year, poster_path, kmdb_poster_url, popularity, genres[], cast[] (상위 5명), ott[] (구독형), location_count, updated_at. in_service = 1인 작품만'],
+  ['search_location → locations', 'location_id, name, category, is_landmark, address_road, sido_short, sgg_name, location {type: "Point", coordinates: [lng, lat]}, contents[] {content_id, title} (인기순 10개), updated_at']];
+document.getElementById('search-body').innerHTML = SEARCH.map(r => `<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

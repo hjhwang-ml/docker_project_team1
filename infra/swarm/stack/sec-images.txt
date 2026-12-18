@@ -1,0 +1,17 @@
+p4/alloy:v1.10.0-sec
+p4/be-content:v0.5.1-sec
+p4/be-search:v0.4.2-sec
+p4/be-user:v0.4.7-sec
+p4/cadvisor:v0.60.6-sec
+p4/docker-events:27-sec
+p4/elasticsearch:9b7546c-sec
+p4/frontend-swarm:v0.3.12-sec
+p4/frontend-swarm:v0.3.13-sec
+p4/grafana:12.2.0-sec
+p4/haproxy:3.4-alpine-sec
+p4/kafka:b6dc212-sec
+p4/kafka-connect:383e07c-sec
+p4/mariadb:e789f30-sec
+p4/mongo:b6dc212-sec
+p4/monstache:b6dc212-sec
+p4/valkey:v0.1.0-sec

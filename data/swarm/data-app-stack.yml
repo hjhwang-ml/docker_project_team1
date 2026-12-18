@@ -1,0 +1,83 @@
+# SceneSpot 스웜 데이터 앱 스택 — Kafka Connect(Kafka → Mongo 원본), Monstache(Mongo 검색용 → ES)
+# 배포(manager 에서만): docker stack deploy -c data-app-stack.yml --with-registry-auth data-app
+#
+# 팀 규칙 반영
+#   - 이미지: Harbor 고정 태그 (latest 금지)
+#   - 네트워크: 기존 backend 만 사용 (external). frontend 에 붙이지 않는다
+#   - 배치: node.labels.role == data (worker1~3). DB 와 같은 노드에 몰리지 않게 spread
+#   - 비밀번호: docker secret 파일로만 준다 (이 파일에 값 없음, 환경변수에도 값 없음)
+#
+# 먼저 만들어 둘 secret (값은 사람이 직접 입력, 채팅·파일에 적지 않는다)
+#   mongo_root_uri_v1 : mongodb://root:<URL 인코딩한 비밀번호>@mongo1:27017,mongo2:27017,mongo3:27017/?replicaSet=rs0&authSource=admin
+#     (Mongo 3멤버 모두 적는다 → 한 대가 내려가도 다른 멤버로 붙는다)
+#     만드는 방법(manager, 비밀번호는 화면에 안 보이게 입력):
+#       read -rsp 'Mongo root 비밀번호: ' P; echo
+#       ENC=$(printf '%s' "$P" | python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.stdin.read(), safe=""), end="")')
+#       printf 'mongodb://root:%s@mongo1:27017,mongo2:27017,mongo3:27017/?replicaSet=rs0&authSource=admin' "$ENC" | docker secret create mongo_root_uri_v1 -
+#       unset P ENC
+#   elastic_password_v1 : 이미 있음 (ES elastic 계정, db-stack 과 같은 것)
+#
+# 순서: DB 스택(db)이 모두 1/1 인 뒤에 배포한다. Kafka 토픽 8개가 있어야 Connect 커넥터가 RUNNING 이 된다.
+
+x-logging: &default-logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+secrets:
+  mongo_root_uri_v1:   { external: true }
+  elastic_password_v1: { external: true }
+
+networks:
+  backend: { external: true }
+
+services:
+  # ═════════════ Kafka Connect (distributed 1대) + MongoDB Sink 커넥터 ═════════════
+  # 시작하면 커넥터 scenespot-mongo-sink 를 스스로 등록한다 (kafka/connect/entrypoint.sh).
+  # 내부 토픽(connect-configs·offsets·status)과 DLQ 복제 수는 CONNECT_RF=3 (브로커 3대).
+  kafka-connect:
+    image: harbor.internal:8443/p4/kafka-connect:383e07c
+    environment:
+      TZ: Asia/Seoul
+      CONNECT_BOOTSTRAP: "kafka1:9092,kafka2:9092,kafka3:9092"
+      CONNECT_RF: "3"
+      CONNECT_TASKS: "3"                                  # 토픽 파티션 수와 같게
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"                # 컨테이너 한도(1g) 안에서 힙 상한 512m (시작 때 OOM 방지)
+      MONGO_URI_FILE: /run/secrets/mongo_root_uri_v1
+    secrets: [mongo_root_uri_v1]
+    networks: [backend]
+    stop_grace_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.role == data]
+        preferences: [{ spread: node.id }]
+      update_config: { order: stop-first }
+      restart_policy: { condition: any, delay: 5s }
+      resources: { limits: { memory: 1g } }
+    logging: *default-logging
+
+  # ═════════════ Monstache (Mongo scenespot_search → ES contents_v2 / locations_v2) ═════════════
+  # Monstache 는 비밀번호를 파일로 읽는 기능이 없다. 이미지에 셸이 있어서(alpine) 시작할 때 secret 파일 내용을
+  # 환경변수로 바꿔 실행한다 → 서비스 설정(docker service inspect)에는 비밀번호가 남지 않는다.
+  # (compose 의 $ 는 $$ 로 적어야 스택 파일에서 그대로 전달된다)
+  # 시작하면 search_content·search_location 전체를 한 번 읽어 ES 와 맞추고, 그 뒤로는 변경을 따라간다.
+  monstache:
+    image: harbor.internal:8443/p4/monstache:b6dc212
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - 'MONSTACHE_MONGO_URL="$$(cat /run/secrets/mongo_root_uri_v1)" MONSTACHE_ES_PASS="$$(cat /run/secrets/elastic_password_v1)" exec /bin/monstache -f /etc/monstache/config.toml'
+    environment:
+      TZ: Asia/Seoul
+      MONSTACHE_ES_URLS: http://elasticsearch:9200
+      MONSTACHE_ES_USER: elastic
+    secrets: [mongo_root_uri_v1, elastic_password_v1]
+    networks: [backend]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.role == data]
+        preferences: [{ spread: node.id }]
+      update_config: { order: stop-first }
+      restart_policy: { condition: any, delay: 5s }
+      resources: { limits: { memory: 256m } }
+    logging: *default-logging

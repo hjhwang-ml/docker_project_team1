@@ -89,18 +89,25 @@ export async function createSpotMap(el, { onPick } = {}) {
   return api;
 }
 
-/** 로드뷰: 좌표에서 50m 안의 가장 가까운 파노라마를 찾는다. 없으면 false */
+/** 로드뷰: 좌표에서 50m → 150m → 300m 안의 가장 가까운 파노라마를 찾는다.
+ *  목장·산·섬처럼 도로에서 먼 촬영지는 로드뷰가 없으므로, 그때는 같은 자리에 정적 지도(마커 포함)를 보여 준다.
+ *  돌려주는 값: 'roadview' | 'static' */
 export async function showRoadview(el, lat, lng) {
   const kakao = await loadKakao();
   const pos = new kakao.maps.LatLng(lat, lng);
-  return new Promise((resolve) => {
-    new kakao.maps.RoadviewClient().getNearestPanoId(pos, 50, (panoId) => {
-      if (!panoId) return resolve(false);
+  const client = new kakao.maps.RoadviewClient();
+  const nearest = (r) => new Promise((resolve) => client.getNearestPanoId(pos, r, resolve));
+  for (const r of [50, 150, 300]) {
+    const panoId = await nearest(r);
+    if (panoId) {
       el.innerHTML = '';
       new kakao.maps.Roadview(el).setPanoId(panoId, pos);
-      resolve(true);
-    });
-  });
+      return 'roadview';
+    }
+  }
+  el.innerHTML = '';
+  new kakao.maps.StaticMap(el, { center: pos, level: 4, marker: { position: pos } });
+  return 'static';
 }
 
 export function kakaoRouteUrl(name, lat, lng) {

@@ -1,0 +1,11 @@
+# data/ 를 빌드 컨텍스트로 쓰는 이미지(mariadb·mongo·elasticsearch)용.
+# 필요한 파일만 보낸다 (수집기 CSV 등 큰 파일이 컨텍스트에 들어가지 않게).
+*
+!schema/mariadb_schema.sql
+!schema/mongodb_init.js
+!schema/es/*.json
+!mariadb/
+!mongo/
+!elasticsearch/
+**/*.bak*
+**/*.md

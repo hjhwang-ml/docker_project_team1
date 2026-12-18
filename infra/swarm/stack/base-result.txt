@@ -1,0 +1,43 @@
+===== base/loki:3.5.0
+[③] user=10001
+[①] 취약점
+│ harbor.internal:8443/p4/base/loki:3.5.0 (debian 12.10) │  debian  │        0        │
+│ usr/bin/loki                                           │ gobinary │       57        │
+- '0': Clean (no security findings detected)
+usr/bin/loki (gobinary)
+Total: 57 (HIGH: 55, CRITICAL: 2)
+[②] secret
+===== base/prometheus:v3.5.0
+[③] user=nobody
+[①] 취약점
+│ bin/prometheus │ gobinary │       56        │
+│ bin/promtool   │ gobinary │       56        │
+- '0': Clean (no security findings detected)
+bin/prometheus (gobinary)
+Total: 56 (HIGH: 54, CRITICAL: 2)
+bin/promtool (gobinary)
+Total: 56 (HIGH: 54, CRITICAL: 2)
+[②] secret
+===== base/tempo:2.8.2
+[③] user=10001:10001
+[①] 취약점
+│ harbor.internal:8443/p4/base/tempo:2.8.2 (debian 12.11) │  debian  │        0        │
+│ tempo                                                   │ gobinary │       64        │
+- '0': Clean (no security findings detected)
+tempo (gobinary)
+Total: 64 (HIGH: 62, CRITICAL: 2)
+[②] secret
+===== base/json-exporter:v0.8.0
+[③] user=nobody
+[①] 취약점
+│ bin/json_exporter │ gobinary │       16        │
+- '0': Clean (no security findings detected)
+bin/json_exporter (gobinary)
+Total: 16 (HIGH: 16, CRITICAL: 0)
+[②] secret
+===== base/sql_exporter:0.24.14
+[③] user=nobody
+[①] 취약점
+│ bin/sql_exporter │ gobinary │        0        │
+- '0': Clean (no security findings detected)
+[②] secret

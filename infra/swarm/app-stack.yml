@@ -1,0 +1,161 @@
+# SceneSpot 스웜 앱 스택 — valkey, 백엔드 3종(be-user·be-content·be-search), 프론트(front)
+# 배포(manager): docker stack deploy -c /home/kevin/stack/app-stack.yml app --with-registry-auth
+# 규칙: 하버 고정 태그, 망은 external, 배치는 node.labels, 비밀번호는 secret(*_FILE)
+# 백엔드 추적(OTEL)은 monitoring 망의 tempo:4317 로 보냄
+
+x-logging: &default-logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+# 백엔드 공통 배포 규칙
+#  - worker 이면서 app=true 라벨이 있는 노드(worker1~4)에만. 매니저에는 안 올림
+#  - spread: 노드에 고르게 나눔(선호). max_replicas_per_node 를 쓰면 start-first 업데이트가 막혀서 안 씀
+#  - start-first: 새 컨테이너가 뜬 뒤 옛 것을 내림(무중단). 실패하면 이전 버전으로 rollback
+x-be-deploy: &be-deploy
+  replicas: 2
+  placement:
+    constraints:
+      - node.role == worker
+      - node.labels.app == true
+    preferences:
+      - spread: node.id
+  update_config: { parallelism: 1, delay: 10s, order: start-first, failure_action: rollback }
+  restart_policy: { condition: any, delay: 5s }
+
+secrets:
+  kakao_js_key_v1: { external: true }
+  valkey_password_v1:  { external: true }
+  mariadb_password_v1: { external: true }   # app 계정. DB 스택과 같은 시크릿이라 값이 어긋날 일이 없음
+  jwt_secret_v1:       { external: true }
+  mongo_uri_v2:        { external: true }   # 읽기 전용 scenespot 계정, replicaSet=rs0
+  elastic_password_v1: { external: true }   # DB 스택(ES)과 같은 시크릿
+
+networks:
+  frontend: { external: true }   # 10.200.1.0/24 프론트 ↔ 백엔드 (백엔드가 신뢰하는 XFF 대역)
+  backend:  { external: true }   # 10.200.2.0/24 백엔드 ↔ DB·valkey
+  monitoring: { external: true }   # 10.200.3.0/24 백엔드 → alloy(추적), attachable
+
+services:
+  # ═════════════ Valkey (캐시 전용, 저장 안 함 → 볼륨·백업 없음) ═════════════
+  # 이미지 기본 명령은 $VALKEY_PASSWORD 환경변수를 읽음 → 시크릿 파일 내용을 --requirepass 인자로 넘기도록 덮어씀
+  # (설정 파일에 쓰면 특수문자가 다르게 해석돼 비밀번호가 바뀜 → 인자로 전달. 서버가 프로세스 이름을 덮어써 ps 에 안 보임)
+  valkey:
+    image: harbor.internal:8443/p4/valkey:v0.1.0-sec
+    user: "999:1000"
+    command:
+      - sh
+      - -c
+      - exec valkey-server /usr/local/etc/valkey/valkey.conf --requirepass "$$(cat /run/secrets/valkey_password_v1)"
+    environment:
+      TZ: Asia/Seoul
+    secrets:
+      - { source: valkey_password_v1, target: valkey_password_v1, uid: "999", gid: "1000", mode: 0400 }   # valkey(999:1000) 로 실행
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -a \"$$(cat /run/secrets/valkey_password_v1)\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.role == data]
+      restart_policy: { condition: any, delay: 5s }
+      resources: { limits: { memory: 384m } }
+    logging: *default-logging
+
+  # ═════════════ 백엔드 공통 ═════════════
+  # 이미지 사용자 app(root 아님) → 시크릿은 mode 지정 안 함(기본 0444). 0400 이면 앱이 못 읽음
+  # 헬스체크는 이미지에 /live 로 들어 있어 지정 안 함 (/health 로 하면 DB 하나만 끊겨도 백엔드 전체가 빠짐)
+  # 비밀번호는 전부 이름_FILE 로 전달 (scenespot_common/settings.py 가 _FILE 을 먼저 읽음)
+
+  be-user:
+    image: harbor.internal:8443/p4/be-user:v0.4.7-sec
+    environment:
+      TZ: Asia/Seoul
+      MARIADB_HOST: mariadb                                # DB 스택 별칭 → mariadb-master
+      MARIADB_DATABASE: scenespot
+      MARIADB_USER: app
+      MARIADB_PASSWORD_FILE: /run/secrets/mariadb_password
+      JWT_SECRET_FILE: /run/secrets/jwt_secret
+      VALKEY_HOST: valkey
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4317   # alloy:4317에서 변경
+      OTEL_SERVICE_NAME: be-user
+      OTEL_TRACES_SAMPLER_ARG: "1.0"
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=swarm
+      VALKEY_PASSWORD_FILE: /run/secrets/valkey_password
+    secrets:
+      - { source: mariadb_password_v1, target: mariadb_password }
+      - { source: jwt_secret_v1,       target: jwt_secret }
+      - { source: valkey_password_v1,  target: valkey_password }
+    networks: [frontend, backend, monitoring]
+    deploy:
+      <<: *be-deploy
+      resources: { limits: { memory: 320m, pids: 256 } }
+    logging: *default-logging
+
+  be-content:
+    image: harbor.internal:8443/p4/be-content:v0.5.1-sec
+    environment:
+      TZ: Asia/Seoul
+      MARIADB_HOST: mariadb                                # 쓰기 → master
+      MARIADB_READ_HOST: mariadb-slave                     # 읽기 → slave (읽기 분리)
+      MARIADB_DATABASE: scenespot
+      MARIADB_USER: app
+      MARIADB_PASSWORD_FILE: /run/secrets/mariadb_password
+      MONGO_URI_FILE: /run/secrets/mongo_uri
+      VALKEY_HOST: valkey
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4317   # alloy:4317에서 변경
+      OTEL_SERVICE_NAME: be-content
+      OTEL_TRACES_SAMPLER_ARG: "1.0"
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=swarm
+      VALKEY_PASSWORD_FILE: /run/secrets/valkey_password
+    secrets:
+      - { source: mariadb_password_v1, target: mariadb_password }
+      - { source: mongo_uri_v2,        target: mongo_uri }
+      - { source: valkey_password_v1,  target: valkey_password }
+    networks: [frontend, backend, monitoring]
+    deploy:
+      <<: *be-deploy
+      resources: { limits: { memory: 256m, pids: 256 } }
+    logging: *default-logging
+
+  be-search:
+    image: harbor.internal:8443/p4/be-search:v0.4.2-sec
+    environment:
+      TZ: Asia/Seoul
+      ES_URL: http://elasticsearch:9200
+      ELASTIC_PASSWORD_FILE: /run/secrets/elastic_password
+      VALKEY_HOST: valkey
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4317   # alloy:4317에서 변경
+      OTEL_SERVICE_NAME: be-search
+      OTEL_TRACES_SAMPLER_ARG: "1.0"
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=swarm
+      VALKEY_PASSWORD_FILE: /run/secrets/valkey_password
+    secrets:
+      - { source: elastic_password_v1, target: elastic_password }
+      - { source: valkey_password_v1,  target: valkey_password }
+    networks: [frontend, backend, monitoring]
+    deploy:
+      <<: *be-deploy
+      resources: { limits: { memory: 192m, pids: 256 } }
+    logging: *default-logging
+
+  # ═════════════ 프론트 (nginx: 정적 화면 + /api 리버스 프록시) ═════════════
+  # 서비스 이름 front: HAProxy 가 server-template tasks.front 로 찾음 → 이름을 바꾸면 HAProxy 설정도 바꿔야 함
+  # 이미지 frontend-swarm = frontend + 스웜 패치(upstream tasks.be-*, real IP 10.200.1.0/24, 로그 ups=), nginx 계정 실행
+  # frontend 망만: HAProxy·백엔드와 frontend 망에서 만남. 외부 포트 없음(바깥 접속은 매니저 HAProxy 만)
+  # 배포 규칙은 백엔드 공통(x-be-deploy)을 같이 씀: app=true 노드에 2개, start-first, 실패 시 rollback
+  front:
+    image: harbor.internal:8443/p4/frontend-swarm:v0.3.13-sec
+    # 카카오 JS 키: secret 파일 → 환경변수 → 이미지 원래 시작 명령 (이미지 수정 없이 키를 스택 파일에서 뺌)
+    entrypoint: ["/bin/sh", "-c", "export KAKAO_JS_KEY=\"$$(cat /run/secrets/kakao_js_key_v1)\"; exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+    secrets: [kakao_js_key_v1]
+    environment:
+      TZ: Asia/Seoul
+    networks: [frontend]
+    deploy:
+      <<: *be-deploy
+      resources: { limits: { memory: 128m, pids: 128 } }
+    logging: *default-logging

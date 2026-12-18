@@ -1,0 +1,48 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "max_ngram_diff": 1,
+    "analysis": {
+      "char_filter": {
+        "nospace": { "type": "pattern_replace", "pattern": "\\s+", "replacement": "" }
+      },
+      "filter": {
+        "gram23": { "type": "ngram", "min_gram": 2, "max_gram": 3 }
+      },
+      "analyzer": {
+        "ko_bigram": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": ["cjk_width", "lowercase", "cjk_bigram"]
+        },
+        "ko_compact": {
+          "type": "custom",
+          "char_filter": ["nospace"],
+          "tokenizer": "keyword",
+          "filter": ["cjk_width", "lowercase", "gram23"]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": false,
+    "properties": {
+      "content_id":      { "type": "integer" },
+      "title":           { "type": "search_as_you_type", "analyzer": "ko_bigram", "max_shingle_size": 2,
+                           "fields": { "compact": { "type": "text", "analyzer": "ko_compact" } } },
+      "original_title":  { "type": "search_as_you_type", "analyzer": "ko_bigram", "max_shingle_size": 2 },
+      "content_type":    { "type": "keyword" },
+      "release_year":    { "type": "short" },
+      "poster_path":     { "type": "keyword", "index": false },
+      "kmdb_poster_url": { "type": "keyword", "index": false },
+      "popularity":      { "type": "float" },
+      "genres":          { "type": "keyword" },
+      "cast":            { "type": "text", "analyzer": "ko_bigram" },
+      "ott":             { "type": "keyword" },
+      "location_count":  { "type": "integer" },
+      "updated_at":      { "type": "date" }
+    }
+  }
+}
+
